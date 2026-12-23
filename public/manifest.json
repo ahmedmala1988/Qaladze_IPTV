@@ -6,13 +6,18 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": ["tabbed", "window-controls-overlay", "standalone", "minimal-ui"],
+  "tab_strip": {
+    "home_tab": { "url": "/" },
+    "new_tab_button": { "url": "/?view=live" }
+  },
   "orientation": "any",
   "background_color": "#03091E",
   "theme_color": "#071A4D",
   "lang": "ckb",
   "dir": "rtl",
   "categories": ["entertainment", "video"],
+  "related_applications": [],
   "prefer_related_applications": false,
   "handle_links": "preferred",
   "launch_handler": {
@@ -20,6 +25,35 @@
   },
   "edge_side_panel": {
     "preferred_width": 480
+  },
+  "file_handlers": [
+    {
+      "action": "/?action=open-file",
+      "accept": {
+        "audio/x-mpegurl": [".m3u"],
+        "application/vnd.apple.mpegurl": [".m3u8"],
+        "audio/mpegurl": [".m3u", ".m3u8"]
+      }
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+qaladze",
+      "url": "/?import=%s"
+    },
+    {
+      "protocol": "web+iptv",
+      "url": "/?import=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
   },
   "icons": [
     {

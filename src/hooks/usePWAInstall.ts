@@ -78,3 +78,39 @@ export function useOnlineStatus() {
 
   return isOnline;
 }
+
+interface SyncServiceWorkerRegistration extends ServiceWorkerRegistration {
+  sync?: {
+    register: (tag: string) => Promise<void>;
+  };
+  periodicSync?: {
+    register: (tag: string, options?: { minInterval?: number }) => Promise<void>;
+  };
+}
+
+export async function registerBackgroundSyncCapabilities(): Promise<void> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  try {
+    const registration = (await navigator.serviceWorker.ready) as SyncServiceWorkerRegistration;
+    if (registration.sync) {
+      await registration.sync.register('qaladze-playlist-sync');
+    }
+    if (registration.periodicSync && 'permissions' in navigator) {
+      try {
+        const status = await navigator.permissions.query({
+          name: 'periodic-background-sync' as PermissionName,
+        });
+        if (status.state === 'granted') {
+          await registration.periodicSync.register('qaladze-playlist-refresh', {
+            minInterval: 12 * 60 * 60 * 1000,
+          });
+        }
+      } catch {
+        // Periodic background sync permission not supported on this browser
+      }
+    }
+  } catch {
+    // Background sync unavailable or blocked
+  }
+}
+

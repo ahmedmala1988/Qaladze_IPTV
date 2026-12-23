@@ -20,6 +20,7 @@ import { ChannelSidebar } from './components/ChannelSidebar';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { HomeHub } from './components/HomeHub';
 import { OfflineIndicator } from './components/PWAInstallButton';
+import { registerBackgroundSyncCapabilities } from './hooks/usePWAInstall';
 import { PinPromptModal, type PinPurpose } from './components/PinPromptModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { PlaylistsView } from './components/PlaylistsView';
@@ -1039,6 +1040,90 @@ export default function App() {
     },
     [activeVodMedia]
   );
+
+  // Register Service Worker background sync & handle incoming PWA file/protocol/share launches
+  useEffect(() => {
+    void registerBackgroundSyncCapabilities();
+  }, [customPlaylists.length]);
+
+  useEffect(() => {
+    const extractHttpUrl = (raw: string): string | null => {
+      const cleaned = raw.trim().replace(/^web\+(qaladze|iptv):\/\//i, '');
+      const match = cleaned.match(/https?:\/\/[^\s"'<>]+/i);
+      if (!match) return null;
+      try {
+        const parsed = new URL(match[0]);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.toString();
+        }
+      } catch {
+        // invalid URL
+      }
+      return null;
+    };
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const importParam = params.get('import');
+      const sharedUrl = params.get('url');
+      const sharedText = params.get('text');
+      const sharedTitle = params.get('title')?.trim() || 'Shared IPTV List';
+
+      const candidateUrl =
+        (importParam && extractHttpUrl(importParam)) ||
+        (sharedUrl && extractHttpUrl(sharedUrl)) ||
+        (sharedText && extractHttpUrl(sharedText));
+
+      if (candidateUrl) {
+        window.history.replaceState({}, '', window.location.pathname);
+        void handleImportUrl(sharedTitle, candidateUrl)
+          .then(() => setView('live'))
+          .catch((err) => {
+            showToast(err instanceof Error ? err.message : t.toasts.fetchFailed);
+          });
+      } else if (sharedText && (sharedText.includes('#EXTM3U') || sharedText.includes('#EXTINF'))) {
+        window.history.replaceState({}, '', window.location.pathname);
+        try {
+          handleImportM3uContent(sharedTitle, sharedText, 'file');
+          setView('live');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : t.toasts.invalidUrlContent);
+        }
+      }
+    } catch {
+      // ignore invalid query params
+    }
+
+    interface LaunchParams {
+      files?: Array<{ getFile: () => Promise<File> }>;
+    }
+    interface LaunchQueue {
+      setConsumer: (consumer: (params: LaunchParams) => void | Promise<void>) => void;
+    }
+    const winWithLaunch = window as Window & { launchQueue?: LaunchQueue };
+    if (winWithLaunch.launchQueue?.setConsumer) {
+      winWithLaunch.launchQueue.setConsumer(async (launchParams) => {
+        if (!launchParams.files || launchParams.files.length === 0) return;
+        for (const handle of launchParams.files) {
+          try {
+            const file = await handle.getFile();
+            const text = await file.text();
+            const cleanName = file.name.replace(/\.(m3u8?|txt)$/i, '') || 'M3U Playlist';
+            handleImportM3uContent(cleanName, text, 'file');
+            setView('live');
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : t.toasts.invalidUrlContent);
+          }
+        }
+      });
+    }
+  }, [
+    handleImportM3uContent,
+    handleImportUrl,
+    showToast,
+    t.toasts.fetchFailed,
+    t.toasts.invalidUrlContent,
+  ]);
 
   // Global keyboard / TV remote shortcuts
   useEffect(() => {

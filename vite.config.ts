@@ -14,17 +14,23 @@ const PWA_MANIFEST = {
   start_url: '/',
   scope: '/',
   display: 'standalone' as const,
-  display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'] as (
-    | 'window-controls-overlay'
-    | 'standalone'
-    | 'minimal-ui'
-  )[],
+  display_override: [
+    'tabbed',
+    'window-controls-overlay',
+    'standalone',
+    'minimal-ui',
+  ] as unknown as ('window-controls-overlay' | 'standalone' | 'minimal-ui')[],
+  tab_strip: {
+    home_tab: {url: '/'},
+    new_tab_button: {url: '/?view=live'},
+  },
   orientation: 'any' as const,
   background_color: '#03091E',
   theme_color: '#071A4D',
   lang: 'ckb',
   dir: 'rtl' as const,
   categories: ['entertainment', 'video'],
+  related_applications: [] as {platform: string; url: string; id?: string}[],
   prefer_related_applications: false,
   handle_links: 'preferred' as const,
   launch_handler: {
@@ -32,6 +38,35 @@ const PWA_MANIFEST = {
   },
   edge_side_panel: {
     preferred_width: 480,
+  },
+  file_handlers: [
+    {
+      action: '/?action=open-file',
+      accept: {
+        'audio/x-mpegurl': ['.m3u'],
+        'application/vnd.apple.mpegurl': ['.m3u8'],
+        'audio/mpegurl': ['.m3u', '.m3u8'],
+      },
+    },
+  ],
+  protocol_handlers: [
+    {
+      protocol: 'web+qaladze',
+      url: '/?import=%s',
+    },
+    {
+      protocol: 'web+iptv',
+      url: '/?import=%s',
+    },
+  ],
+  share_target: {
+    action: '/',
+    method: 'GET' as const,
+    params: {
+      title: 'title',
+      text: 'text',
+      url: 'url',
+    },
   },
   icons: [
     {
@@ -94,6 +129,90 @@ const PWA_MANIFEST = {
   ],
 };
 
+const SW_CAPABILITIES_SNIPPET = `
+/* Qaladze_IPTV Service Worker Background Sync, Periodic Sync & Push Handlers */
+self.addEventListener('sync', function (event) {
+  if (event && event.tag === 'qaladze-playlist-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+        clients.forEach(function (client) {
+          client.postMessage({ type: 'QALADZE_SYNC_PLAYLISTS' });
+        });
+      })
+    );
+  }
+});
+
+self.addEventListener('periodicsync', function (event) {
+  if (event && event.tag === 'qaladze-playlist-refresh') {
+    event.waitUntil(
+      caches.open('qaladze-playlists-cache').then(function (cache) {
+        return cache.keys().then(function (requests) {
+          return Promise.all(
+            requests.map(function (req) {
+              return fetch(req).then(function (res) {
+                if (res && res.ok) {
+                  return cache.put(req, res.clone());
+                }
+              }).catch(function () { return undefined; });
+            })
+          );
+        });
+      })
+    );
+  }
+});
+
+self.addEventListener('push', function (event) {
+  var payload = {
+    title: 'Qaladze_IPTV',
+    body: 'کەناڵ و فیلمە نوێیەکان بەردەستن.',
+    url: '/',
+  };
+  if (event && event.data) {
+    try {
+      var parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload.title = parsed.title || payload.title;
+        payload.body = parsed.body || payload.body;
+        payload.url = parsed.url || payload.url;
+      }
+    } catch (_) {
+      var text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/pwa-192x192.png',
+      badge: '/pwa-192x192.png',
+      dir: 'rtl',
+      lang: 'ckb',
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+      for (var i = 0; i < clients.length; i++) {
+        var client = clients[i];
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
+  );
+});
+`;
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -107,7 +226,7 @@ export default defineConfig(() => {
         manifest: PWA_MANIFEST,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['assets/aistudio/IMG_6075*', 'assets/aistudio/image_2a11d8f1*'],
+          globIgnores: ['assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
@@ -147,6 +266,24 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
+      // Appends Background Sync, Periodic Sync, and Push Notification handlers to generated dist/sw.js
+      {
+        name: 'append-sw-capabilities',
+        apply: 'build',
+        closeBundle: {
+          order: 'post',
+          handler(error?: Error): void {
+            if (error) return;
+            const swPath = path.resolve(__dirname, 'dist/sw.js');
+            if (fs.existsSync(swPath)) {
+              const current = fs.readFileSync(swPath, 'utf8');
+              if (!current.includes('qaladze-playlist-sync')) {
+                fs.writeFileSync(swPath, current + SW_CAPABILITIES_SNIPPET, 'utf8');
+              }
+            }
+          },
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
