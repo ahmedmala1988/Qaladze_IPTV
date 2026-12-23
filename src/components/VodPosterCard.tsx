@@ -177,7 +177,7 @@ export function VodPosterCard({
       <div className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/12 pointer-events-none" />
 
       {/* Top row: Quality & optional favorite */}
-      <div className="relative z-10 flex items-center justify-between p-3">
+      <div className="relative z-10 flex items-center justify-between p-2.5 sm:p-3">
         <span className="font-mono-nums text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-sky-200 border border-white/15">
           {badgeText || quality}
         </span>
@@ -194,20 +194,20 @@ export function VodPosterCard({
       </div>
 
       {/* Bottom measured contrast scrim & poster title */}
-      <div className="absolute inset-x-0 bottom-0 z-10 p-3.5 pt-16 bg-gradient-to-t from-black/95 via-black/75 to-transparent">
-        <p className="font-display text-base font-extrabold text-white leading-tight line-clamp-2 drop-shadow">
+      <div className="absolute inset-x-0 bottom-0 z-10 p-2.5 sm:p-3.5 pt-12 sm:pt-16 bg-gradient-to-t from-black/95 via-black/75 to-transparent">
+        <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight line-clamp-2 drop-shadow">
           {title}
         </p>
         {subtitle && (
-          <p className="text-[11px] text-slate-200/90 mt-0.5 truncate">{subtitle}</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-200/90 mt-0.5 truncate">{subtitle}</p>
         )}
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-300 mt-1.5 font-medium">
-          <span className="inline-flex items-center gap-1 text-amber-300 font-mono-nums">
+        <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] text-slate-300 mt-1 sm:mt-1.5 font-medium">
+          <span className="inline-flex items-center gap-1 text-amber-300 font-mono-nums shrink-0">
             <Star className="w-3 h-3 fill-amber-300" />
             {rating}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono-nums">{year}</span>
+          <span className="font-mono-nums shrink-0">{year}</span>
           <span aria-hidden="true">·</span>
           <span className="truncate">{genre}</span>
         </div>

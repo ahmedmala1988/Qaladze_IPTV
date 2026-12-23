@@ -16,12 +16,32 @@
   html {
     font-family: var(--font-sans);
     color-scheme: dark;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-color: var(--tv-bg-deep);
     color: #f8fafc;
-    overflow-x: hidden;
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  button,
+  a,
+  [role="button"],
+  select {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari automatic viewport zoom on input/select focus (<16px) */
+  @media (hover: none) and (pointer: coarse) {
+    input:not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   /* High-visibility 10-foot TV remote / keyboard focus ring */
@@ -71,7 +91,14 @@
   will-change: transform;
 }
 
-.tv-tile:hover,
+@media (hover: hover) {
+  .tv-tile:hover {
+    transform: translateY(-4px) scale(1.03);
+    filter: brightness(1.06);
+    box-shadow: 0 22px 44px -12px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 255, 255, 0.55);
+  }
+}
+
 .tv-tile:focus-visible {
   transform: translateY(-4px) scale(1.03);
   filter: brightness(1.06);
@@ -79,7 +106,7 @@
 }
 
 .tv-tile:active {
-  transform: scale(0.985);
+  transform: scale(0.975);
 }
 
 /* Cinema poster hover lift */
@@ -90,10 +117,20 @@
   will-change: transform;
 }
 
-.tv-poster:hover,
+@media (hover: hover) {
+  .tv-poster:hover {
+    transform: translateY(-5px) scale(1.03);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(125, 211, 252, 0.72);
+  }
+}
+
 .tv-poster:focus-visible {
   transform: translateY(-5px) scale(1.03);
   box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(125, 211, 252, 0.72);
+}
+
+.tv-poster:active {
+  transform: scale(0.985);
 }
 
 /* Subtle horizontal wave motion */

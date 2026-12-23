@@ -88,15 +88,15 @@ export function ChannelGuideGrid({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full md:w-auto">
+          <div className="relative flex-1 min-w-[160px] sm:flex-initial">
             <Search className="w-4 h-4 text-blue-200/60 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.favorites.searchPlaceholder}
-              className="w-56 h-10 rounded-xl bg-white/8 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-blue-200/45 focus:outline-none focus:border-blue-400"
+              className="w-full sm:w-56 h-10 rounded-xl bg-white/8 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-blue-200/45 focus:outline-none focus:border-blue-400"
             />
           </div>
 
@@ -117,7 +117,7 @@ export function ChannelGuideGrid({
             <button
               type="button"
               onClick={handleExportM3u}
-              className="h-10 px-4 rounded-xl tv-glass hover:bg-white/12 text-xs font-medium text-blue-100 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="h-10 px-3.5 sm:px-4 rounded-xl tv-glass hover:bg-white/12 text-xs font-medium text-blue-100 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               {t.playlists.exportM3u}
@@ -128,7 +128,7 @@ export function ChannelGuideGrid({
             <button
               type="button"
               onClick={onClearFavorites}
-              className="h-10 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-100 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="h-10 px-3.5 sm:px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-100 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {t.favorites.clearAll}
@@ -167,7 +167,7 @@ export function ChannelGuideGrid({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {filtered.map((channel) => {
             const isActive = channel.id === activeChannelId;
             const isFav = favorites.has(channel.id);

@@ -63,15 +63,15 @@ export function MoviesView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
+          <div className="relative flex-1 sm:flex-initial">
             <Search className="w-4 h-4 text-sky-300/70 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.vod.searchMoviesPlaceholder}
-              className="w-56 h-10 rounded-xl bg-[#040d28]/90 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-sky-200/45 focus:outline-none focus:border-violet-400"
+              className="w-full sm:w-56 h-10 rounded-xl bg-[#040d28]/90 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-sky-200/45 focus:outline-none focus:border-violet-400"
             />
           </div>
 
@@ -79,7 +79,7 @@ export function MoviesView({
             value={qualityFilter}
             onChange={(e) => setQualityFilter(e.target.value)}
             aria-label={t.vod.allQualities}
-            className="h-10 rounded-xl bg-[#040d28]/90 border border-white/15 px-3 text-xs font-medium text-white focus:outline-none focus:border-violet-400"
+            className="w-full sm:w-auto h-10 rounded-xl bg-[#040d28]/90 border border-white/15 px-3 text-xs font-medium text-white focus:outline-none focus:border-violet-400"
           >
             <option value="هەموو">{t.vod.allQualities}</option>
             <option value="4K">4K Ultra HD</option>
@@ -108,7 +108,7 @@ export function MoviesView({
       </div>
 
       {/* Poster grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
         {filtered.map((movie) => (
           <VodPosterCard
             key={movie.id}
@@ -131,14 +131,14 @@ export function MoviesView({
       {/* Movie Detail Modal */}
       {selectedMovie && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
           onClick={() => onSelectMovie(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl rounded-2xl overflow-hidden bg-[#06143a] border border-sky-400/30 shadow-2xl grid grid-cols-1 md:grid-cols-[240px_1fr]"
+            className="w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#06143a] border border-sky-400/30 shadow-2xl grid grid-cols-1 md:grid-cols-[240px_1fr]"
           >
             <div className="hidden md:block p-4 bg-black/30">
               <VodPosterCard
@@ -156,11 +156,11 @@ export function MoviesView({
               />
             </div>
 
-            <div className="p-6 space-y-4 flex flex-col justify-between">
+            <div className="p-4 sm:p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-2xl font-extrabold text-white">{selectedMovie.title}</h2>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white">{selectedMovie.title}</h2>
                     {selectedMovie.subtitle && (
                       <p className="text-sm text-sky-200 mt-0.5">{selectedMovie.subtitle}</p>
                     )}
@@ -212,11 +212,11 @@ export function MoviesView({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-4">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-3 sm:pt-4">
                 <button
                   type="button"
                   onClick={() => onPlayMovie(selectedMovie)}
-                  className="h-11 px-6 rounded-xl bg-gradient-to-l from-violet-500 to-indigo-600 hover:brightness-110 text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg cursor-pointer"
+                  className="flex-1 sm:flex-initial h-11 px-5 sm:px-6 rounded-xl bg-gradient-to-l from-violet-500 to-indigo-600 hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   {t.vod.watchNow}
@@ -226,7 +226,7 @@ export function MoviesView({
                   onClick={() =>
                     onToggleFavoriteId(selectedMovie.id, selectedMovie.title)
                   }
-                  className={`h-11 px-4 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  className={`flex-1 sm:flex-initial h-11 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer ${
                     favoriteIds.has(selectedMovie.id)
                       ? 'bg-amber-400/15 border-amber-400/50 text-amber-300'
                       : 'bg-white/5 border-white/15 text-white hover:bg-white/10'
@@ -310,14 +310,14 @@ export function SeriesView({
           </p>
         </div>
 
-        <div className="relative">
+        <div className="relative w-full lg:w-auto">
           <Search className="w-4 h-4 text-sky-300/70 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.vod.searchSeriesPlaceholder}
-            className="w-60 h-10 rounded-xl bg-[#040d28]/90 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-sky-200/45 focus:outline-none focus:border-fuchsia-400"
+            className="w-full sm:w-64 h-10 rounded-xl bg-[#040d28]/90 border border-white/15 ps-9 pe-3 text-sm text-white placeholder:text-sky-200/45 focus:outline-none focus:border-fuchsia-400"
           />
         </div>
       </div>
@@ -339,7 +339,7 @@ export function SeriesView({
         ))}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
         {filtered.map((show) => (
           <VodPosterCard
             key={show.id}
@@ -366,17 +366,17 @@ export function SeriesView({
       {/* Series Detail & Season/Episode Picker Modal */}
       {selectedSeries && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
           onClick={() => onSelectSeries(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[88vh] rounded-2xl overflow-hidden bg-[#06143a] border border-fuchsia-400/30 shadow-2xl flex flex-col"
+            className="w-full max-w-3xl max-h-[90dvh] rounded-2xl overflow-hidden bg-[#06143a] border border-fuchsia-400/30 shadow-2xl flex flex-col"
           >
-            <div className="p-6 border-b border-white/10 flex items-start justify-between gap-4">
-              <div className="space-y-1.5">
+            <div className="p-4 sm:p-6 border-b border-white/10 flex items-start justify-between gap-3 sm:gap-4">
+              <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-sky-200/80">
                   <span className="font-mono-nums text-amber-300 font-bold inline-flex items-center gap-1">
                     <Star className="w-3.5 h-3.5 fill-amber-300" />
@@ -391,7 +391,7 @@ export function SeriesView({
                     {selectedSeries.quality}
                   </span>
                 </div>
-                <h2 className="text-2xl font-extrabold text-white">{selectedSeries.title}</h2>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white">{selectedSeries.title}</h2>
                 {selectedSeries.subtitle && (
                   <p className="text-sm text-sky-200">{selectedSeries.subtitle}</p>
                 )}
@@ -400,7 +400,7 @@ export function SeriesView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => onToggleFavoriteId(selectedSeries.id, selectedSeries.title)}
@@ -429,13 +429,13 @@ export function SeriesView({
             </div>
 
             {/* Season tabs */}
-            <div className="px-6 py-3 border-b border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
               {selectedSeries.seasons.map((sn) => (
                 <button
                   key={sn.number}
                   type="button"
                   onClick={() => setActiveSeasonNum(sn.number)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     activeSeason?.number === sn.number
                       ? 'bg-fuchsia-500 text-white'
                       : 'bg-white/5 text-sky-100 hover:bg-white/15'
@@ -447,16 +447,16 @@ export function SeriesView({
             </div>
 
             {/* Episodes list */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-2.5">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-2.5">
               {activeSeason?.episodes.map((ep) => (
                 <button
                   key={ep.id}
                   type="button"
                   onClick={() => onPlayEpisode(selectedSeries, activeSeason.number, ep)}
-                  className="w-full p-4 rounded-xl bg-white/[0.05] hover:bg-fuchsia-500/20 border border-white/10 flex items-center justify-between gap-4 text-right transition-colors cursor-pointer"
+                  className="w-full p-3 sm:p-4 rounded-xl bg-white/[0.05] hover:bg-fuchsia-500/20 border border-white/10 flex items-center justify-between gap-3 sm:gap-4 text-right transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <span className="font-mono-nums text-sm font-bold w-9 h-9 rounded-lg bg-fuchsia-500/25 text-fuchsia-200 flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <span className="font-mono-nums text-xs sm:text-sm font-bold w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-fuchsia-500/25 text-fuchsia-200 flex items-center justify-center shrink-0">
                       {String(ep.number).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">

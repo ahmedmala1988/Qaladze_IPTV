@@ -425,15 +425,15 @@ export function ChannelSidebar({
   };
 
   return (
-    <aside className="tv-glass w-full md:w-[310px] lg:w-[350px] xl:w-[375px] shrink-0 rounded-2xl flex flex-col overflow-hidden max-h-[68vh] md:max-h-none md:h-[calc(100vh-112px)] md:sticky md:top-24 order-2 md:order-1">
+    <aside className="tv-glass w-full md:w-[310px] lg:w-[350px] xl:w-[375px] shrink-0 rounded-2xl flex flex-col overflow-hidden h-[440px] sm:h-[520px] md:h-[calc(100vh-112px)] md:sticky md:top-24 order-2 md:order-1">
       {/* Search & Filter Header */}
-      <div className="p-3.5 border-b border-white/10 space-y-2.5">
-        <div className="flex items-center gap-2">
+      <div className="p-3 sm:p-3.5 border-b border-white/10 space-y-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <select
             value={selectedPlaylistId}
             onChange={(e) => onSelectPlaylist(e.target.value)}
             aria-label={t.live.allPlaylists}
-            className="flex-1 h-9 rounded-xl bg-[#040d28]/90 border border-white/15 px-3 text-xs font-medium text-white focus:outline-none focus:border-sky-400"
+            className="flex-1 min-w-0 h-9 rounded-xl bg-[#040d28]/90 border border-white/15 px-2.5 sm:px-3 text-xs font-medium text-white focus:outline-none focus:border-sky-400"
           >
             <option value="all">{t.live.allPlaylists}</option>
             {playlists.map((pl) => (
@@ -728,7 +728,7 @@ export function ChannelSidebar({
       </div>
 
       {/* Channel List — Grouped by Category or Flat */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overscroll-contain">
         {sortedChannels.length === 0 ? (
           <div className="p-8 text-center space-y-2.5">
             <p className="text-sm font-semibold text-white">

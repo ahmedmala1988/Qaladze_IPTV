@@ -41,9 +41,9 @@ function ToggleRow({ icon, title, description, checked, onChange }: ToggleRowPro
       onClick={() => onChange(!checked)}
       role="switch"
       aria-checked={checked}
-      className="w-full tv-glass hover:bg-white/10 rounded-2xl p-4 flex items-center justify-between gap-4 text-start transition-colors cursor-pointer"
+      className="w-full tv-glass hover:bg-white/10 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 text-start transition-colors cursor-pointer"
     >
-      <div className="flex items-start gap-3.5 min-w-0">
+      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/25 flex items-center justify-center shrink-0">
           {icon}
         </div>
@@ -110,7 +110,7 @@ export function SettingsView({
         <button
           type="button"
           onClick={onResetSettings}
-          className="h-10 px-4 rounded-xl tv-glass hover:bg-white/10 text-xs font-medium text-blue-100 inline-flex items-center gap-2 transition-colors cursor-pointer"
+          className="w-full sm:w-auto h-10 px-4 rounded-xl tv-glass hover:bg-white/10 text-xs font-medium text-blue-100 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           {t.settings.resetBtn}
@@ -267,7 +267,7 @@ export function SettingsView({
       </div>
 
       {/* Multi-platform & PWA install */}
-      <div className="tv-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-white/10">
+      <div className="tv-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-white/10">
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/25 flex items-center justify-center shrink-0">
             <MonitorSmartphone className="w-5 h-5 text-sky-300" />

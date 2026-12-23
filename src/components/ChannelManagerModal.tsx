@@ -242,7 +242,7 @@ export function ChannelManagerModal({
       <div
         dir={t.dir}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90vh] rounded-3xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/60 flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90dvh] rounded-3xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/60 flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
@@ -576,7 +576,7 @@ export function ChannelManagerModal({
                   ) : (
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
                       {/* Drag handle + channel info */}
-                      <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
                         <span
                           className={`text-sky-200/40 shrink-0 ${
                             canReorder ? 'cursor-grab active:cursor-grabbing hover:text-sky-200' : 'opacity-25'

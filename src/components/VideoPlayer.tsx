@@ -181,12 +181,14 @@ export function VideoPlayer({
   const qualityMenuRef = useRef<HTMLDivElement | null>(null);
   const startTimeRef = useRef<number>(0);
   const autoRetriedProxyRef = useRef<string | null>(null);
+  const controlsTimerRef = useRef<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.85);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [levels, setLevels] = useState<StreamQualityLevel[]>([]);
   const [currentLevel, setCurrentLevel] = useState<number>(-1);
@@ -205,6 +207,22 @@ export function VideoPlayer({
     maxLevelLabel: '',
     startupMs: null,
   });
+
+  const revealControls = useCallback((autoHide = true) => {
+    setControlsVisible(true);
+    if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+    if (autoHide) {
+      controlsTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+      }, 3500);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+    };
+  }, []);
 
   const activeSourceUrl = vodMedia ? vodMedia.streamUrl : channel?.url || '';
   const activeTitle = vodMedia ? vodMedia.title : channel?.name || '';
@@ -265,13 +283,13 @@ export function VideoPlayer({
 
   useEffect(() => {
     if (!showQualityMenu) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: PointerEvent) => {
       if (qualityMenuRef.current && !qualityMenuRef.current.contains(e.target as Node)) {
         setShowQualityMenu(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
   }, [showQualityMenu]);
 
   useEffect(() => {
@@ -554,16 +572,75 @@ export function VideoPlayer({
   }, [updateTelemetry, vodMedia?.nextEpisode, onPlayNextEpisode]);
 
   useEffect(() => {
-    const handleFsChange = () => {
-      const nativeActive = Boolean(document.fullscreenElement);
-      setIsFullscreen(nativeActive);
-      if (!nativeActive && screenMode === 'fullscreen') {
-        onScreenModeChange('normal');
+    const fsDoc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+    const video = videoRef.current as (HTMLVideoElement & {
+      webkitDisplayingFullscreen?: boolean;
+    }) | null;
+
+    const unlockOrientation = () => {
+      try {
+        const scr = window.screen as Screen & {
+          orientation?: { unlock?: () => void };
+        };
+        scr.orientation?.unlock?.();
+      } catch {
+        // ignore unsupported orientation unlock
       }
     };
+
+    const handleFsChange = () => {
+      const nativeActive = Boolean(
+        document.fullscreenElement ||
+          fsDoc.webkitFullscreenElement ||
+          video?.webkitDisplayingFullscreen
+      );
+      setIsFullscreen(nativeActive);
+      if (!nativeActive) {
+        unlockOrientation();
+        if (screenMode === 'fullscreen') {
+          onScreenModeChange('normal');
+        }
+      }
+    };
+
+    const handleWebkitBegin = () => {
+      setIsFullscreen(true);
+    };
+    const handleWebkitEnd = () => {
+      setIsFullscreen(false);
+      unlockOrientation();
+      onScreenModeChange('normal');
+    };
+
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    video?.addEventListener('webkitbeginfullscreen', handleWebkitBegin);
+    video?.addEventListener('webkitendfullscreen', handleWebkitEnd);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+      video?.removeEventListener('webkitbeginfullscreen', handleWebkitBegin);
+      video?.removeEventListener('webkitendfullscreen', handleWebkitEnd);
+    };
   }, [screenMode, onScreenModeChange]);
+
+  // Lock background page scroll while CSS full-viewport fullscreen is active on mobile/desktop
+  useEffect(() => {
+    const expanded = isFullscreen || screenMode === 'fullscreen';
+    if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.documentElement.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    revealControls(true);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overscrollBehavior = prevOverscroll;
+    };
+  }, [isFullscreen, screenMode, revealControls]);
 
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
@@ -602,24 +679,102 @@ export function VideoPlayer({
   };
 
   const toggleFullscreen = useCallback(async () => {
-    const el = containerRef.current;
+    const el = containerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+      webkitRequestFullScreen?: () => Promise<void> | void;
+    }) | null;
+    const video = videoRef.current as (HTMLVideoElement & {
+      webkitDisplayingFullscreen?: boolean;
+      webkitEnterFullscreen?: () => void;
+      webkitExitFullscreen?: () => void;
+    }) | null;
+    const fsDoc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+      webkitCancelFullScreen?: () => Promise<void> | void;
+    };
+
     if (!el) return;
-    const currentlyFs = Boolean(document.fullscreenElement) || screenMode === 'fullscreen';
+
+    const nativeElement = document.fullscreenElement || fsDoc.webkitFullscreenElement;
+    const currentlyFs = Boolean(
+      nativeElement || video?.webkitDisplayingFullscreen || screenMode === 'fullscreen'
+    );
+
     if (currentlyFs) {
-      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (fsDoc.webkitFullscreenElement && fsDoc.webkitExitFullscreen) {
+          await fsDoc.webkitExitFullscreen();
+        } else if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+          video.webkitExitFullscreen();
+        }
+      } catch {
+        // ignore exit errors
+      }
+      try {
+        const scr = window.screen as Screen & { orientation?: { unlock?: () => void } };
+        scr.orientation?.unlock?.();
+      } catch {
+        // ignore
+      }
+      setIsFullscreen(false);
       onScreenModeChange('normal');
       return;
     }
-    onScreenModeChange('fullscreen');
-    try {
-      if (el.requestFullscreen) await el.requestFullscreen();
-    } catch {
-      // CSS full-viewport fallback active
+
+    // 1. Standard / prefixed container fullscreen (Android Chrome, Samsung, Desktop, iPadOS)
+    const requestElFs =
+      el.requestFullscreen?.bind(el) ||
+      el.webkitRequestFullscreen?.bind(el) ||
+      el.webkitRequestFullScreen?.bind(el);
+
+    if (requestElFs) {
+      onScreenModeChange('fullscreen');
+      try {
+        await (el.requestFullscreen
+          ? el.requestFullscreen({ navigationUI: 'hide' }).catch(() => requestElFs())
+          : requestElFs());
+        const isTouchDevice =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(pointer: coarse)').matches;
+        if (isTouchDevice) {
+          const scr = window.screen as Screen & {
+            orientation?: { lock?: (orientation: string) => Promise<void> };
+          };
+          scr.orientation?.lock?.('landscape')?.catch(() => {});
+        }
+        return;
+      } catch {
+        // Fall through to iOS video fullscreen or CSS 100dvh fullscreen
+      }
     }
-  }, [screenMode, onScreenModeChange]);
+
+    // 2. iPhone / iOS Safari native hardware video fullscreen
+    if (video?.webkitEnterFullscreen) {
+      try {
+        video.webkitEnterFullscreen();
+        return;
+      } catch {
+        // If video isn't ready yet, fall through cleanly to CSS 100dvh full-viewport mode
+      }
+    }
+
+    // 3. Responsive CSS full-viewport fullscreen fallback (safe-area & 100dvh aware)
+    onScreenModeChange('fullscreen');
+    revealControls(true);
+  }, [screenMode, onScreenModeChange, revealControls]);
 
   const handleToggleMini = useCallback(async () => {
+    const fsDoc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    else if (fsDoc.webkitFullscreenElement && fsDoc.webkitExitFullscreen) {
+      await Promise.resolve(fsDoc.webkitExitFullscreen()).catch(() => {});
+    }
     onScreenModeChange(screenMode === 'mini' ? 'normal' : 'mini');
   }, [screenMode, onScreenModeChange]);
 
@@ -724,22 +879,41 @@ export function VideoPlayer({
 
   const isExpandedFs = isFullscreen || screenMode === 'fullscreen';
   const isMini = screenMode === 'mini';
+  const shouldShowControls =
+    !isPlaying || showQualityMenu || showOsd || controlsVisible || Boolean(errorMessage);
 
   const containerSizeClass = isExpandedFs
-    ? 'fixed inset-0 z-50 w-screen h-screen rounded-none border-0'
+    ? 'fixed inset-0 z-[120] w-full h-[100dvh] rounded-none border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]'
     : isMini
-      ? 'fixed bottom-4 left-4 z-40 w-[290px] sm:w-[375px] aspect-video rounded-2xl border border-sky-400/50 shadow-2xl'
+      ? 'fixed bottom-20 lg:bottom-4 left-3 right-3 sm:right-auto sm:left-4 z-40 sm:w-[375px] aspect-video rounded-2xl border border-sky-400/50 shadow-2xl'
       : 'relative w-full aspect-video rounded-2xl border border-white/15 shadow-2xl shadow-blue-950/60';
+
+  const handleVideoTap = () => {
+    const isTouch =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+    if (isTouch) {
+      if (controlsVisible) {
+        setControlsVisible(false);
+        if (controlsTimerRef.current) window.clearTimeout(controlsTimerRef.current);
+      } else {
+        revealControls(true);
+      }
+    } else {
+      togglePlay();
+    }
+  };
 
   return (
     <div
       ref={containerRef}
+      onPointerMove={() => revealControls(true)}
+      onTouchStart={() => revealControls(true)}
       className={`group overflow-hidden bg-black select-none ${containerSizeClass}`}
     >
       <video
         ref={videoRef}
         playsInline
-        onClick={togglePlay}
+        onClick={handleVideoTap}
         onDoubleClick={toggleFullscreen}
         className="w-full h-full object-contain bg-black cursor-pointer"
       />
@@ -756,19 +930,19 @@ export function VideoPlayer({
 
       {/* Top OSD / Scrim Overlay */}
       <div
-        className={`absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between px-4 pt-3 transition-opacity duration-200 ${
-          showOsd || isExpandedFs ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        className={`absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between px-3 sm:px-4 pt-3 transition-opacity duration-200 ${
+          shouldShowControls ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 pointer-events-none'
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0 pointer-events-none">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 pointer-events-none">
           {!isVod && channel && (
-            <span className="font-mono-nums text-xs font-bold text-white bg-sky-600/85 px-2.5 py-1 rounded-lg shrink-0">
+            <span className="font-mono-nums text-xs font-bold text-white bg-sky-600/85 px-2 sm:px-2.5 py-1 rounded-lg shrink-0">
               {String(channel.number).padStart(3, '0')}
             </span>
           )}
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white truncate drop-shadow">{activeTitle}</p>
-            <p className="text-xs text-sky-100/80 truncate">
+            <p className="text-xs sm:text-sm font-bold text-white truncate drop-shadow">{activeTitle}</p>
+            <p className="text-[11px] sm:text-xs text-sky-100/80 truncate">
               {activeSubtitle}
               {telemetry.tierLabel ? ` · ${telemetry.tierLabel}` : ''}
               {telemetry.bitrateKbps ? ` · ${telemetry.bitrateKbps} kbps` : ''}
@@ -777,7 +951,7 @@ export function VideoPlayer({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto">
           {telemetry.hasFullQuality && !errorMessage && (
             <span className="pointer-events-none hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-sky-100 bg-sky-600/80 px-2.5 py-1 rounded-lg">
               <Sparkles className="w-3 h-3" />
@@ -785,12 +959,24 @@ export function VideoPlayer({
             </span>
           )}
           {!isVod && telemetry.isLive && !errorMessage && (
-            <span className="pointer-events-none inline-flex items-center gap-1.5 text-xs font-medium text-white bg-rose-600/90 px-2.5 py-1 rounded-lg">
+            <span className="pointer-events-none inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white bg-rose-600/90 px-2 sm:px-2.5 py-1 rounded-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-white" />
               ڕاستەوخۆ
             </span>
           )}
-          {isVod && onCloseVod && (
+          {isExpandedFs && (
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title="دەرچوون لە فوول سکرین"
+              aria-label="دەرچوون لە فوول سکرین"
+              className="h-8 px-2.5 rounded-lg bg-black/70 hover:bg-rose-600 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+              <span className="hidden sm:inline">داخستن</span>
+            </button>
+          )}
+          {isVod && onCloseVod && !isExpandedFs && (
             <button
               type="button"
               onClick={onCloseVod}
@@ -907,16 +1093,16 @@ export function VideoPlayer({
         </div>
       ) : (
         <div
-          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-4 pb-3 pt-10 transition-opacity duration-150 ${
-            !isPlaying || showQualityMenu || isExpandedFs || showOsd
+          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-2.5 sm:px-4 pb-2.5 sm:pb-3 pt-10 transition-opacity duration-150 ${
+            shouldShowControls
               ? 'opacity-100'
-              : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+              : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto'
           }`}
         >
           {/* VOD Seek Bar */}
           {isVod && duration > 0 && (
-            <div className="mb-3 flex items-center gap-2.5" dir="ltr">
-              <span className="font-mono-nums text-[11px] text-sky-100 w-12 text-right">
+            <div className="mb-2.5 sm:mb-3 flex items-center gap-2 sm:gap-2.5" dir="ltr">
+              <span className="font-mono-nums text-[11px] text-sky-100 w-11 sm:w-12 text-right">
                 {formatTime(currentTime)}
               </span>
               <input
@@ -933,66 +1119,66 @@ export function VideoPlayer({
                 aria-label="پێش و پاشخستنی ڤیدیۆ"
                 className="flex-1 accent-sky-400 cursor-pointer h-1.5"
               />
-              <span className="font-mono-nums text-[11px] text-slate-300 w-12">
+              <span className="font-mono-nums text-[11px] text-slate-300 w-11 sm:w-12">
                 {formatTime(duration)}
               </span>
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-3">
             {/* Primary playback & volume */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? 'وەستان' : 'پەخشکردن'}
-                className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               </button>
 
               {isVod ? (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => skipBy(-10)}
                     title="١٠ چرکە پاشەوە"
-                    className="h-9 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Rewind className="w-3.5 h-3.5" />
-                    <span className="font-mono-nums">10s</span>
+                    <span className="font-mono-nums hidden sm:inline">10s</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => skipBy(10)}
                     title="١٠ چرکە پێشەوە"
-                    className="h-9 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="font-mono-nums">10s</span>
+                    <span className="font-mono-nums hidden sm:inline">10s</span>
                     <FastForward className="w-3.5 h-3.5" />
                   </button>
                   {vodMedia?.nextEpisode && onPlayNextEpisode && (
                     <button
                       type="button"
                       onClick={onPlayNextEpisode}
-                      className="h-9 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#03091e] text-xs font-bold whitespace-nowrap cursor-pointer"
+                      className="h-9 px-2.5 sm:px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#03091e] text-xs font-bold whitespace-nowrap cursor-pointer"
                     >
                       ئەڵقەی دواتر
                     </button>
                   )}
                 </div>
               ) : (
-                <div className="flex items-center border border-white/15 rounded-xl bg-black/45 overflow-hidden">
+                <div className="flex items-center border border-white/15 rounded-xl bg-black/45 overflow-hidden shrink-0">
                   <button
                     type="button"
                     onClick={onPrevChannel}
                     title="کەناڵی پێشوو (ArrowDown)"
                     aria-label="کەناڵی پێشوو"
-                    className="h-10 px-2.5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+                    className="h-9 sm:h-10 px-2 sm:px-2.5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
-                  <span className="text-[11px] font-mono-nums text-sky-200 px-1.5 border-x border-white/10">
+                  <span className="hidden sm:inline text-[11px] font-mono-nums text-sky-200 px-1.5 border-x border-white/10">
                     CH
                   </span>
                   <button
@@ -1000,19 +1186,19 @@ export function VideoPlayer({
                     onClick={onNextChannel}
                     title="کەناڵی دواتر (ArrowUp)"
                     aria-label="کەناڵی دواتر"
-                    className="h-10 px-2.5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+                    className="h-9 sm:h-10 px-2 sm:px-2.5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
                   >
                     <ChevronUp className="w-4 h-4" />
                   </button>
                 </div>
               )}
 
-              <div className="flex items-center gap-2 mr-1">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleMute}
                   aria-label={isMuted ? 'کردنەوەی دەنگ' : 'بێدەنگکردن'}
-                  className="w-10 h-10 rounded-xl hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl hover:bg-white/15 text-white flex items-center justify-center cursor-pointer"
                 >
                   {isMuted || volume === 0 ? (
                     <VolumeX className="w-4 h-4 text-rose-400" />
@@ -1035,12 +1221,12 @@ export function VideoPlayer({
             </div>
 
             {/* Quality, Proxy, PiP, Minimize, Theater, Fullscreen */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={onToggleProxy}
                 title="پرۆکسی CORS"
-                className={`h-9 px-2.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 border whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`hidden sm:inline-flex h-9 px-2.5 rounded-xl text-xs font-medium items-center gap-1.5 border whitespace-nowrap shrink-0 cursor-pointer ${
                   shouldUseProxy
                     ? 'bg-sky-500/25 border-sky-400/60 text-sky-100'
                     : 'bg-black/45 border-white/15 text-slate-200 hover:bg-white/10'
@@ -1056,14 +1242,14 @@ export function VideoPlayer({
                   type="button"
                   onClick={() => setShowQualityMenu((v) => !v)}
                   aria-label="گۆڕینی کوالێتی پەخش"
-                  className="h-9 px-3 rounded-xl bg-black/60 hover:bg-white/15 border border-white/20 text-white text-xs font-mono-nums inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-9 px-2 sm:px-3 rounded-xl bg-black/60 hover:bg-white/15 border border-white/20 text-white text-[11px] sm:text-xs font-mono-nums inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer max-w-[92px] sm:max-w-none"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-sky-300" />
-                  <span>{activeQualityText}</span>
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                  <span className="truncate">{activeQualityText}</span>
                 </button>
 
                 {showQualityMenu && (
-                  <div className="absolute bottom-12 left-0 w-72 rounded-2xl bg-[#07163e] border border-sky-400/30 py-2.5 shadow-2xl z-30">
+                  <div className="absolute bottom-12 end-0 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#07163e] border border-sky-400/30 py-2.5 shadow-2xl z-30">
                     <div className="px-3.5 pb-2 flex items-center justify-between text-[11px] font-medium text-sky-200 border-b border-white/10">
                       <span>کوالێتی پەخش</span>
                       {fastZapMode && (
@@ -1167,16 +1353,18 @@ export function VideoPlayer({
                 <PictureInPicture2 className="w-4 h-4" />
               </button>
 
-              <button
-                type="button"
-                onClick={handleToggleMini}
-                title="بچوککردنەوەی سکرین"
-                aria-label="بچوککردنەوەی سکرین"
-                className="h-9 px-2.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">بچوک</span>
-              </button>
+              {!isExpandedFs && (
+                <button
+                  type="button"
+                  onClick={handleToggleMini}
+                  title="بچوککردنەوەی سکرین"
+                  aria-label="بچوککردنەوەی سکرین"
+                  className="hidden sm:inline-flex h-9 px-2.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-white text-xs font-medium items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline">بچوک</span>
+                </button>
+              )}
 
               {!isExpandedFs && !isVod && (
                 <button
@@ -1201,12 +1389,12 @@ export function VideoPlayer({
                 onClick={toggleFullscreen}
                 title={isExpandedFs ? 'دەرچوون لە فوول سکرین' : 'فوول سکرین (F)'}
                 aria-label={isExpandedFs ? 'دەرچوون لە فوول سکرین' : 'فوول سکرین'}
-                className="h-9 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#03091e] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-9 px-2.5 sm:px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#03091e] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {isExpandedFs ? (
                   <>
                     <Minimize className="w-3.5 h-3.5" />
-                    <span>بچوک</span>
+                    <span>دەرچوون</span>
                   </>
                 ) : (
                   <>

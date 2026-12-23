@@ -91,13 +91,13 @@ export function PinPromptModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
         dir={t.dir}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/60 p-6 space-y-5"
+        className="w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/60 p-5 sm:p-6 space-y-4 sm:space-y-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

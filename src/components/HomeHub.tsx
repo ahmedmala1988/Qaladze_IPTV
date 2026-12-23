@@ -55,21 +55,21 @@ export function HomeHub({
   };
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-2 sm:pt-5 pb-12 space-y-10">
+    <div className="w-full max-w-[1440px] mx-auto px-1 sm:px-8 pt-1 sm:pt-5 pb-6 sm:pb-12 space-y-7 sm:space-y-10">
       {/* Center Smart TV 3-over-2 Vibrant Launcher Grid */}
-      <section aria-label={t.nav.home} className="flex flex-col items-center gap-4 sm:gap-5 py-2 sm:py-4">
-        <div className="grid grid-cols-3 gap-3 sm:gap-5 w-full max-w-[540px]">
+      <section aria-label={t.nav.home} className="flex flex-col items-center gap-2.5 sm:gap-5 py-1 sm:py-4">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-5 w-full max-w-[540px]">
           <button
             type="button"
             onClick={() => onNavigate('live')}
-            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
             style={{
               background: 'linear-gradient(145deg, #ff7070 0%, #ef3b5f 55%, #cf2955 100%)',
             }}
           >
-            <Tv className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
-            <div className="text-center">
-              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.liveTitle}</p>
+            <Tv className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <div className="text-center min-w-0 w-full">
+              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.liveTitle}</p>
               <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
                 {t.home.liveSub} · {channels.length}
               </p>
@@ -79,14 +79,14 @@ export function HomeHub({
           <button
             type="button"
             onClick={() => onNavigate('movies')}
-            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
             style={{
               background: 'linear-gradient(145deg, #7c6cf6 0%, #5b45e8 55%, #4132b8 100%)',
             }}
           >
-            <Film className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
-            <div className="text-center">
-              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.moviesTitle}</p>
+            <Film className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <div className="text-center min-w-0 w-full">
+              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.moviesTitle}</p>
               <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
                 {t.home.moviesSub} · {movies.length}
               </p>
@@ -96,14 +96,14 @@ export function HomeHub({
           <button
             type="button"
             onClick={() => onNavigate('series')}
-            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
             style={{
               background: 'linear-gradient(145deg, #d946a8 0%, #b8298e 55%, #8b2075 100%)',
             }}
           >
-            <Clapperboard className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
-            <div className="text-center">
-              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.seriesTitle}</p>
+            <Clapperboard className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <div className="text-center min-w-0 w-full">
+              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.seriesTitle}</p>
               <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
                 {t.home.seriesSub} · {series.length}
               </p>
@@ -111,18 +111,18 @@ export function HomeHub({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full max-w-[540px]">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-5 w-full max-w-[540px]">
           <button
             type="button"
             onClick={() => onNavigate('playlists')}
-            className="tv-tile h-28 sm:h-32 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className="tv-tile h-24 sm:h-32 rounded-2xl p-3 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
             style={{
               background: 'linear-gradient(145deg, #ffae2b 0%, #ff7a14 55%, #e65100 100%)',
             }}
           >
-            <ListVideo className="w-9 h-9 sm:w-11 sm:h-11 stroke-[1.75]" />
-            <div className="text-center">
-              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.playlistTitle}</p>
+            <ListVideo className="w-7 h-7 sm:w-11 sm:h-11 stroke-[1.75] shrink-0" />
+            <div className="text-center min-w-0 w-full">
+              <p className="text-xs sm:text-base font-bold leading-tight truncate">{t.home.playlistTitle}</p>
               <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.playlistSub}</p>
             </div>
           </button>
@@ -130,14 +130,14 @@ export function HomeHub({
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="tv-tile h-28 sm:h-32 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className="tv-tile h-24 sm:h-32 rounded-2xl p-3 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
             style={{
               background: 'linear-gradient(145deg, #1ea7f5 0%, #0d62b8 55%, #0c2e6b 100%)',
             }}
           >
-            <Settings className="w-9 h-9 sm:w-11 sm:h-11 stroke-[1.75]" />
-            <div className="text-center">
-              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.settingsTitle}</p>
+            <Settings className="w-7 h-7 sm:w-11 sm:h-11 stroke-[1.75] shrink-0" />
+            <div className="text-center min-w-0 w-full">
+              <p className="text-xs sm:text-base font-bold leading-tight truncate">{t.home.settingsTitle}</p>
               <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.settingsSub}</p>
             </div>
           </button>
@@ -175,9 +175,9 @@ export function HomeHub({
           </div>
         </div>
 
-        <div ref={movieStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-3 pt-1">
+        <div ref={movieStripRef} className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 snap-x snap-mandatory scroll-px-2">
           {recentMovies.map((movie) => (
-            <div key={movie.id} className="w-[155px] sm:w-[190px] lg:w-[205px] shrink-0">
+            <div key={movie.id} className="w-[138px] sm:w-[190px] lg:w-[205px] shrink-0 snap-start">
               <VodPosterCard
                 title={movie.title}
                 subtitle={movie.subtitle}
@@ -198,9 +198,9 @@ export function HomeHub({
       </section>
 
       {/* Series Shelf */}
-      <section className="space-y-4">
+      <section className="space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg sm:text-xl font-bold text-white">{t.home.featuredSeries}</h2>
+          <h2 className="text-base sm:text-xl font-bold text-white">{t.home.featuredSeries}</h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -228,9 +228,9 @@ export function HomeHub({
           </div>
         </div>
 
-        <div ref={seriesStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-3 pt-1">
+        <div ref={seriesStripRef} className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 snap-x snap-mandatory scroll-px-2">
           {series.map((show) => (
-            <div key={show.id} className="w-[155px] sm:w-[190px] lg:w-[205px] shrink-0">
+            <div key={show.id} className="w-[138px] sm:w-[190px] lg:w-[205px] shrink-0 snap-start">
               <VodPosterCard
                 title={show.title}
                 subtitle={show.subtitle}
@@ -253,9 +253,9 @@ export function HomeHub({
 
       {/* Fast Access Kurdish Live Channels Row */}
       {kurdishChannels.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg sm:text-xl font-bold text-white">{t.home.quickKurdish}</h2>
+            <h2 className="text-base sm:text-xl font-bold text-white">{t.home.quickKurdish}</h2>
             <button
               type="button"
               onClick={() => onNavigate('live')}
@@ -265,13 +265,13 @@ export function HomeHub({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
             {kurdishChannels.map((ch) => (
               <button
                 key={ch.id}
                 type="button"
                 onClick={() => onSelectChannel(ch)}
-                className="tv-glass tv-poster rounded-xl p-3 flex flex-col items-center text-center gap-2.5 hover:bg-white/10 cursor-pointer"
+                className="tv-glass tv-poster rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center gap-2 hover:bg-white/10 cursor-pointer"
               >
                 <ChannelAvatar name={ch.name} logo={ch.logo} size="md" />
                 <div className="min-w-0 w-full">

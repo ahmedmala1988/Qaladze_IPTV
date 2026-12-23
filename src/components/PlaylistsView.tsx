@@ -88,53 +88,53 @@ export function PlaylistsView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full md:w-auto">
           <button
             type="button"
             onClick={handleExportAll}
-            className="h-10 px-4 rounded-xl tv-glass hover:bg-white/10 text-xs font-medium text-blue-100 inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-xl tv-glass hover:bg-white/10 text-xs font-medium text-blue-100 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-4 h-4" />
-            {t.playlists.exportAll}
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.playlists.exportAll}</span>
           </button>
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="h-10 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white text-xs font-bold inline-flex items-center gap-2 shadow-lg shadow-orange-600/25 transition-all cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-orange-600/25 transition-all cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
-            {t.playlists.addM3u}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.playlists.addM3u}</span>
           </button>
         </div>
       </div>
 
       {/* Summary strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="tv-glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/25 flex items-center justify-center shrink-0">
-            <ListVideo className="w-5 h-5 text-blue-300" />
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="tv-glass rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3.5">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-500/20 border border-blue-400/25 flex items-center justify-center shrink-0">
+            <ListVideo className="w-4 h-4 sm:w-5 sm:h-5 text-blue-300" />
           </div>
-          <div>
-            <p className="text-xs text-blue-200/65">{t.playlists.activePlaylists}</p>
-            <p className="text-xl font-bold text-white font-mono-nums">{playlists.length}</p>
-          </div>
-        </div>
-        <div className="tv-glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-400/25 flex items-center justify-center shrink-0">
-            <Tv className="w-5 h-5 text-rose-300" />
-          </div>
-          <div>
-            <p className="text-xs text-blue-200/65">{t.playlists.liveChannels}</p>
-            <p className="text-xl font-bold text-white font-mono-nums">{channels.length}</p>
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-blue-200/65 truncate">{t.playlists.activePlaylists}</p>
+            <p className="text-lg sm:text-xl font-bold text-white font-mono-nums">{playlists.length}</p>
           </div>
         </div>
-        <div className="tv-glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-violet-500/20 border border-violet-400/25 flex items-center justify-center shrink-0">
-            <Film className="w-5 h-5 text-violet-300" />
+        <div className="tv-glass rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3.5">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-rose-500/20 border border-rose-400/25 flex items-center justify-center shrink-0">
+            <Tv className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />
           </div>
-          <div>
-            <p className="text-xs text-blue-200/65">{t.playlists.availableMovies}</p>
-            <p className="text-xl font-bold text-white font-mono-nums">{movieCount}</p>
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-blue-200/65 truncate">{t.playlists.liveChannels}</p>
+            <p className="text-lg sm:text-xl font-bold text-white font-mono-nums">{channels.length}</p>
+          </div>
+        </div>
+        <div className="tv-glass rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3.5">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-violet-500/20 border border-violet-400/25 flex items-center justify-center shrink-0">
+            <Film className="w-4 h-4 sm:w-5 sm:h-5 text-violet-300" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-blue-200/65 truncate">{t.playlists.availableMovies}</p>
+            <p className="text-lg sm:text-xl font-bold text-white font-mono-nums">{movieCount}</p>
           </div>
         </div>
       </div>

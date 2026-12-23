@@ -187,7 +187,7 @@ export function GlobalSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-sm p-4 pt-12 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-4 pt-6 sm:pt-20"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -195,7 +195,7 @@ export function GlobalSearchModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl bg-[#07163e]/95 border border-sky-400/35 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+        className="w-full max-w-2xl rounded-2xl bg-[#07163e]/95 border border-sky-400/35 shadow-2xl overflow-hidden flex flex-col max-h-[86dvh]"
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
           <Search className="w-5 h-5 text-sky-300 shrink-0" />

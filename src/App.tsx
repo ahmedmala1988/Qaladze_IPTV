@@ -25,7 +25,7 @@ import { PinPromptModal, type PinPurpose } from './components/PinPromptModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { PlaylistsView } from './components/PlaylistsView';
 import { SettingsView } from './components/SettingsView';
-import { SmartTvHeader } from './components/SmartTvHeader';
+import { MobileBottomNav, SmartTvHeader } from './components/SmartTvHeader';
 import { TvBackground } from './components/TvBackground';
 import { MoviesView, SeriesView } from './components/VodBrowser';
 import { VideoPlayer, prefetchStreamManifest } from './components/VideoPlayer';
@@ -1242,8 +1242,12 @@ export default function App() {
       />
 
       <main
-        className={`relative z-10 flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 ${
-          view === 'home' ? 'max-w-[1520px] py-4 md:py-6 flex flex-col justify-center' : 'max-w-[1560px] py-6'
+        className={`relative flex-1 w-full mx-auto px-3 sm:px-6 lg:px-8 ${
+          screenMode === 'fullscreen' ? 'z-[60]' : 'z-10'
+        } ${
+          view === 'home'
+            ? 'max-w-[1520px] py-3 sm:py-6 flex flex-col justify-center'
+            : 'max-w-[1560px] py-3 sm:py-6'
         }`}
       >
         {/* HOME SMART TV LAUNCHER */}
@@ -1269,35 +1273,35 @@ export default function App() {
 
         {/* LIVE TV: Channel list on the RIGHT (RTL first), Player on the LEFT */}
         {view === 'live' && !isVodStageOpen && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-600/30">
+          <div className="space-y-3.5 sm:space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-600/30 shrink-0">
                   <Tv className="w-4 h-4 text-white" />
                 </span>
-                <div>
-                  <h1 className="text-lg sm:text-xl font-bold text-white">{t.live.title}</h1>
-                  <p className="text-[11px] sm:text-xs text-blue-200/70">
+                <div className="min-w-0">
+                  <h1 className="text-base sm:text-xl font-bold text-white truncate">{t.live.title}</h1>
+                  <p className="text-[11px] sm:text-xs text-blue-200/70 truncate">
                     {t.live.subtitle} · <span className="font-mono-nums">{allChannels.length}</span> {t.live.channelsWord}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsManagerOpen(true)}
-                  className="h-9 px-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-semibold text-sky-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial h-9 px-3 sm:px-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-semibold text-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
                   {t.channelManager.buttonLabel}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
-                  className="h-9 px-3.5 rounded-xl tv-glass hover:bg-white/12 text-xs font-semibold text-blue-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial h-9 px-3 sm:px-3.5 rounded-xl tv-glass hover:bg-white/12 text-xs font-semibold text-blue-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   {t.live.addChannelOrM3u}
                 </button>
               </div>
@@ -1394,20 +1398,20 @@ export default function App() {
 
                 {/* Stream control & Full Quality bar */}
                 {activeChannel && (
-                  <div className="tv-glass rounded-2xl p-4 space-y-3.5 border border-white/10">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="tv-glass rounded-2xl p-3 sm:p-4 space-y-3 border border-white/10">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <ChannelAvatar name={activeChannel.name} logo={activeChannel.logo} size="md" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-mono-nums text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-md">
+                            <span className="text-[11px] font-mono-nums text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-md shrink-0">
                               CH {String(activeChannel.number).padStart(3, '0')}
                             </span>
-                            <h2 className="text-base sm:text-lg font-bold text-white truncate">
+                            <h2 className="text-sm sm:text-lg font-bold text-white truncate">
                               {activeChannel.name}
                             </h2>
                           </div>
-                          <p className="text-xs text-blue-200/70 truncate mt-0.5">
+                          <p className="text-[11px] sm:text-xs text-blue-200/70 truncate mt-0.5">
                             {translateCategory(activeChannel.group, language)}
                             {activeChannel.language ? ` · ${translateChannelLang(activeChannel.language, language)}` : ''}
                             {activeChannel.country ? ` · ${activeChannel.country}` : ''}
@@ -1417,18 +1421,18 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                         <button
                           type="button"
                           onClick={() => handleToggleFavorite(activeChannel)}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                             favoritesSet.has(activeChannel.id)
                               ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
                               : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
                           }`}
                         >
                           <Star
-                            className={`w-3.5 h-3.5 ${
+                            className={`w-3.5 h-3.5 shrink-0 ${
                               favoritesSet.has(activeChannel.id) ? 'fill-amber-300 text-amber-300' : ''
                             }`}
                           />
@@ -1438,44 +1442,44 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setUseProxy((p) => !p)}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                             useProxy
                               ? 'bg-emerald-500/20 border-emerald-300/50 text-emerald-200'
                               : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
                           }`}
                         >
-                          <Shield className="w-3.5 h-3.5" />
+                          <Shield className="w-3.5 h-3.5 shrink-0" />
                           {t.live.proxy} {useProxy ? t.live.proxyOn : t.live.proxyOff}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setScreenMode(screenMode === 'mini' ? 'normal' : 'mini')}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                             screenMode === 'mini'
                               ? 'bg-blue-500/30 border-blue-300/60 text-white'
                               : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
                           }`}
                         >
-                          <Minimize2 className="w-3.5 h-3.5" />
+                          <Minimize2 className="w-3.5 h-3.5 shrink-0" />
                           {t.live.miniPlayer}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setScreenMode(screenMode === 'fullscreen' ? 'normal' : 'fullscreen')}
-                          className="h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <Maximize className="w-3.5 h-3.5" />
+                          <Maximize className="w-3.5 h-3.5 shrink-0" />
                           {t.live.fullscreen}
                         </button>
                       </div>
                     </div>
 
                     {/* Quality selector strip including Full Quality */}
-                    <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-blue-200/80 me-1">{t.live.quality}</span>
+                    <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
+                        <span className="text-xs font-semibold text-blue-200/80 me-1 shrink-0">{t.live.quality}</span>
                         {qualityStripPresets.map((preset) => {
                           const isActive = selectedManualLevel === -1 && qualityPreset === preset.id;
                           return (
@@ -1486,7 +1490,7 @@ export default function App() {
                                 setQualityPreset(preset.id);
                                 setSelectedManualLevel(-1);
                               }}
-                              className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                              className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                                 isActive
                                   ? preset.id === 'full'
                                     ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25'
@@ -1711,12 +1715,12 @@ export default function App() {
               onSelectManualLevel={setSelectedManualLevel}
             />
 
-            <div className="tv-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-white/10">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-white">{activeVodMedia.title}</h2>
-                <p className="text-xs text-blue-200/70 mt-0.5">{activeVodMedia.subtitle}</p>
+            <div className="tv-glass rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/10">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-white truncate">{activeVodMedia.title}</h2>
+                <p className="text-xs text-blue-200/70 mt-0.5 truncate">{activeVodMedia.subtitle}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
                 {qualityStripPresets.slice(0, 4).map((preset) => {
                   const active = qualityPreset === preset.id && selectedManualLevel === -1;
                   return (
@@ -1727,7 +1731,7 @@ export default function App() {
                         setQualityPreset(preset.id);
                         setSelectedManualLevel(-1);
                       }}
-                      className={`h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                         active ? 'bg-blue-600 text-white' : 'bg-white/8 hover:bg-white/15 text-blue-100'
                       }`}
                     >
@@ -1738,7 +1742,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveVodMedia(null)}
-                  className="h-9 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs font-bold text-rose-100 cursor-pointer"
+                  className="h-8 sm:h-9 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs font-bold text-rose-100 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {t.vod.closePlayer}
                 </button>
@@ -1771,10 +1775,10 @@ export default function App() {
         />
       )}
 
-      {/* Minimal footer */}
-      <footer className="relative z-10 mt-auto border-t border-white/10 py-4 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[1560px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-blue-200/60">
-          <div className="flex items-center gap-2">
+      {/* Minimal footer (extra bottom clearance on mobile for MobileBottomNav + Safari toolbar) */}
+      <footer className="relative z-10 mt-auto border-t border-white/10 pt-4 pb-24 lg:pb-4 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1560px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-start text-xs text-blue-200/60">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             <span className="font-bold text-white">Qaladze_IPTV</span>
             <span>·</span>
             <span>{t.footer.tagline}</span>
@@ -1788,10 +1792,18 @@ export default function App() {
               <RefreshCw className="w-3 h-3" />
               {t.playlists.refresh}
             </button>
-            <span>{t.footer.shortcutHint}</span>
+            <span className="hidden sm:inline">{t.footer.shortcutHint}</span>
           </div>
         </div>
       </footer>
+
+      {screenMode !== 'fullscreen' && (
+        <MobileBottomNav
+          view={view}
+          language={language}
+          onNavigate={handleNavigate}
+        />
+      )}
 
       {/* Global Search Modal */}
       <GlobalSearchModal
@@ -1870,10 +1882,10 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-2xl tv-glass-strong border border-blue-300/35 shadow-2xl shadow-black/50 flex items-center gap-2 text-xs sm:text-sm font-semibold text-white"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[90] w-max max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-2xl tv-glass-strong border border-blue-300/35 shadow-2xl shadow-black/50 flex items-center gap-2 text-xs sm:text-sm font-semibold text-white"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
-          <span>{toast}</span>
+          <span className="truncate">{toast}</span>
         </div>
       )}
 

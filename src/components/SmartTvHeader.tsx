@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+  Clapperboard,
+  Film,
   Home,
+  ListVideo,
   Play,
   RefreshCw,
   Search,
@@ -57,30 +60,32 @@ export function SmartTvHeader({
   const isHome = view === 'home';
 
   return (
-    <header className="sticky top-0 z-40 w-full">
+    <header className="sticky top-0 z-40 w-full pt-[env(safe-area-inset-top)]">
       <div
-        className={`max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4 transition-colors duration-200 ${
-          isHome ? '' : 'tv-glass border-x-0 border-t-0 rounded-b-2xl'
+        className={`max-w-[1440px] mx-auto px-3 sm:px-8 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200 ${
+          isHome
+            ? 'bg-[#03091e]/60 backdrop-blur-md sm:bg-transparent sm:backdrop-blur-none'
+            : 'tv-glass border-x-0 border-t-0 rounded-b-2xl'
         }`}
       >
         {/* Brand Logo Mark */}
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-2.5 group whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 sm:gap-2.5 group whitespace-nowrap shrink-0 cursor-pointer min-w-0"
           dir="ltr"
         >
           <img
             src="/pwa-192x192.png"
             alt="Qaladze_IPTV"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shadow-lg shadow-blue-950/70 ring-1 ring-white/20 group-hover:scale-105 transition-transform"
+            className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl object-cover shadow-lg shadow-blue-950/70 ring-1 ring-white/20 group-hover:scale-105 transition-transform shrink-0"
           />
-          <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow">
+          <span className="font-display text-base sm:text-2xl font-extrabold tracking-tight text-white drop-shadow">
             Qaladze<span className="text-sky-300">_IPTV</span>
           </span>
         </button>
 
-        {/* Contextual single-line nav when inside sub-pages */}
+        {/* Contextual single-line nav on desktop sub-pages */}
         {!isHome && (
           <nav
             aria-label={t.nav.home}
@@ -113,8 +118,10 @@ export function SmartTvHeader({
         )}
 
         {/* Utility icons + Install + Language Switcher + Live Clock */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <PWAInstallButton language={language} compact />
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <div className="hidden min-[380px]:block">
+            <PWAInstallButton language={language} compact />
+          </div>
           <LanguageSwitcher
             language={language}
             onChange={onLanguageChange}
@@ -126,7 +133,7 @@ export function SmartTvHeader({
             onClick={onOpenSearch}
             title={t.nav.search}
             aria-label={t.nav.search}
-            className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -136,7 +143,7 @@ export function SmartTvHeader({
             onClick={() => onNavigate('favorites')}
             title={t.nav.favorites}
             aria-label={t.nav.favorites}
-            className={`relative w-10 h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+            className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
               view === 'favorites'
                 ? 'bg-amber-400/25 border-amber-300/60 text-amber-200'
                 : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
@@ -148,7 +155,7 @@ export function SmartTvHeader({
               }`}
             />
             {favoriteCount > 0 && (
-              <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[#07194b] text-[10px] font-mono-nums font-extrabold flex items-center justify-center shadow">
+              <span className="absolute -top-1 -end-1 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-400 text-[#07194b] text-[9px] font-mono-nums font-extrabold flex items-center justify-center shadow">
                 {favoriteCount > 99 ? '99+' : favoriteCount}
               </span>
             )}
@@ -169,7 +176,7 @@ export function SmartTvHeader({
             onClick={() => onNavigate('settings')}
             title={t.nav.settings}
             aria-label={t.nav.settings}
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
               view === 'settings'
                 ? 'bg-sky-400 text-[#03091e] border-sky-300'
                 : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
@@ -194,37 +201,55 @@ export function SmartTvHeader({
           </div>
         </div>
       </div>
+    </header>
+  );
+}
 
-      {/* Compact mobile nav bar on sub-pages */}
-      {!isHome && (
-        <nav
-          aria-label="Mobile Navigation"
-          className="lg:hidden flex items-center gap-2 px-4 py-2 overflow-x-auto no-scrollbar bg-[#051238]/95 backdrop-blur-md border-b border-white/10 text-xs font-medium shadow-md"
-        >
-          {(
-            [
-              ['home', t.nav.home],
-              ['live', t.nav.live],
-              ['movies', t.nav.movies],
-              ['series', t.nav.series],
-              ['favorites', t.nav.favorites],
-              ['playlists', t.nav.playlists],
-              ['settings', t.nav.settings],
-            ] as const
-          ).map(([key, label]) => (
+interface MobileBottomNavProps {
+  view: AppView;
+  language: AppLanguage;
+  onNavigate: (view: AppView) => void;
+}
+
+export function MobileBottomNav({ view, language, onNavigate }: MobileBottomNavProps) {
+  const t = getDict(language);
+
+  const items: { id: AppView; label: string; Icon: typeof Home }[] = [
+    { id: 'home', label: t.nav.home, Icon: Home },
+    { id: 'live', label: t.nav.live, Icon: Tv },
+    { id: 'movies', label: t.nav.movies, Icon: Film },
+    { id: 'series', label: t.nav.series, Icon: Clapperboard },
+    { id: 'playlists', label: t.nav.playlists, Icon: ListVideo },
+  ];
+
+  return (
+    <nav
+      aria-label="Mobile Navigation"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#040f2e]/95 backdrop-blur-xl border-t border-white/12 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
+    >
+      <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+        {items.map(({ id, label, Icon }) => {
+          const active = view === id;
+          return (
             <button
-              key={key}
+              key={id}
               type="button"
-              onClick={() => onNavigate(key)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
-                view === key ? 'bg-white text-[#07194b] font-semibold' : 'text-slate-200'
+              onClick={() => onNavigate(id)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-1 rounded-xl mx-0.5 my-1 transition-colors cursor-pointer ${
+                active
+                  ? 'text-sky-300 bg-sky-500/15'
+                  : 'text-slate-300/80 hover:text-white active:bg-white/5'
               }`}
             >
-              {label}
+              <Icon className={`w-5 h-5 ${active ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
+              <span className={`text-[10px] leading-none truncate max-w-[66px] ${active ? 'font-bold' : 'font-medium'}`}>
+                {label}
+              </span>
             </button>
-          ))}
-        </nav>
-      )}
-    </header>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

@@ -90,7 +90,7 @@ export function LanguageSwitcher({
 
   useEffect(() => {
     if (!open || variant !== 'header') return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -98,10 +98,10 @@ export function LanguageSwitcher({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
-    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKey);
     };
   }, [open, variant]);
@@ -153,7 +153,7 @@ export function LanguageSwitcher({
         aria-expanded={open}
         aria-label={current.nav.selectLanguage}
         title={current.nav.selectLanguage}
-        className="h-10 px-2.5 sm:px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+        className="h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shrink-0"
       >
         <LanguageFlagIcon language={language} className="w-5 h-3.5" />
         <span className="hidden md:inline text-xs font-semibold whitespace-nowrap">
@@ -168,9 +168,7 @@ export function LanguageSwitcher({
         <div
           role="listbox"
           aria-label={current.nav.selectLanguage}
-          className={`absolute top-12 z-50 w-48 rounded-2xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/50 p-1.5 space-y-1 ${
-            current.dir === 'rtl' ? 'left-0' : 'right-0'
-          }`}
+          className="absolute top-11 sm:top-12 end-0 z-50 w-48 max-w-[calc(100vw-1.5rem)] rounded-2xl tv-glass-strong border border-blue-300/25 shadow-2xl shadow-black/50 p-1.5 space-y-1"
         >
           {LANGUAGE_ORDER.map((lang) => {
             const dict = TRANSLATIONS[lang];

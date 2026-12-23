@@ -105,13 +105,13 @@ export function PlaylistModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/80 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/80 backdrop-blur-md p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="playlist-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl tv-glass-strong border border-blue-300/20 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl tv-glass-strong border border-blue-300/20 shadow-2xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10">
           <h2 id="playlist-modal-title" className="text-base font-bold text-white">
             {t.playlistModal.title}
           </h2>
@@ -126,7 +126,7 @@ export function PlaylistModal({
         </div>
 
         {/* Segmented tabs */}
-        <div className="px-6 pt-4">
+        <div className="px-4 sm:px-6 pt-3.5 sm:pt-4">
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#040e2d]/80 border border-white/10">
             <button
               type="button"
@@ -134,14 +134,14 @@ export function PlaylistModal({
                 setTab('url');
                 setError(null);
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+              className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'url'
                   ? 'bg-blue-600/80 text-white'
                   : 'text-blue-200/70 hover:text-white'
               }`}
             >
-              <Link2 className="w-3.5 h-3.5" />
-              {t.playlistModal.tabUrl}
+              <Link2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.playlistModal.tabUrl}</span>
             </button>
             <button
               type="button"
@@ -149,14 +149,14 @@ export function PlaylistModal({
                 setTab('file');
                 setError(null);
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+              className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'file'
                   ? 'bg-blue-600/80 text-white'
                   : 'text-blue-200/70 hover:text-white'
               }`}
             >
-              <FileUp className="w-3.5 h-3.5" />
-              {t.playlistModal.tabFile}
+              <FileUp className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.playlistModal.tabFile}</span>
             </button>
             <button
               type="button"
@@ -164,19 +164,19 @@ export function PlaylistModal({
                 setTab('single');
                 setError(null);
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+              className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'single'
                   ? 'bg-blue-600/80 text-white'
                   : 'text-blue-200/70 hover:text-white'
               }`}
             >
-              <Radio className="w-3.5 h-3.5" />
-              {t.playlistModal.tabSingle}
+              <Radio className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.playlistModal.tabSingle}</span>
             </button>
           </div>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {error && (
             <div className="mb-4 rounded-xl bg-rose-500/15 border border-rose-400/35 px-4 py-3 text-xs text-rose-100">
               {error}
