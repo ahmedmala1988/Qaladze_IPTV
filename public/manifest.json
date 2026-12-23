@@ -1,0 +1,12 @@
+{
+  "name": "Qaladze_IPTV — پەخشی ڕاستەوخۆ، فیلم و زنجیرە",
+  "short_name": "Qaladze_IPTV",
+  "description": "ئەپێکی پێشکەوتووی Smart TV و IPTV بۆ کەناڵە کوردی و جیهانییەکان، فیلم و زنجیرە بە فول کوالیتی.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03091E",
+  "theme_color": "#071A4D",
+  "lang": "ckb",
+  "dir": "rtl"
+}

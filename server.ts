@@ -1,0 +1,276 @@
+import express from 'express';
+import type { Request, Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import dns from 'node:dns/promises';
+import net from 'node:net';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+
+function isPrivateIp(ip: string): boolean {
+  if (net.isIPv4(ip)) {
+    const parts = ip.split('.').map(Number);
+    if (parts.length !== 4) return true;
+    const [a, b] = parts;
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const lower = ip.toLowerCase();
+    if (lower === '::1' || lower === '::') return true;
+    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80')) return true;
+    if (lower.startsWith('::ffff:')) {
+      return isPrivateIp(lower.replace('::ffff:', ''));
+    }
+    return false;
+  }
+  return true;
+}
+
+async function validatePublicUrl(rawUrl: string): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error('ناونیشانی URL نادروستە.');
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('تەنها پرۆتۆکۆڵی HTTP یان HTTPS ڕێگەپێدراوە.');
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    hostname === 'localhost' ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal')
+  ) {
+    throw new Error('ناونیشانی ناوخۆیی ڕێگەپێدراو نییە.');
+  }
+
+  if (net.isIP(hostname)) {
+    if (isPrivateIp(hostname)) {
+      throw new Error('ئایپی تایبەت ڕێگەپێدراو نییە.');
+    }
+    return parsed;
+  }
+
+  try {
+    const records = await dns.lookup(hostname, { all: true });
+    if (records.length === 0) {
+      throw new Error('دۆمەین نەدۆزرایەوە.');
+    }
+    for (const record of records) {
+      if (isPrivateIp(record.address)) {
+        throw new Error('پەیوەندی بە تۆڕی ناوخۆیی ڕێگەپێدراو نییە.');
+      }
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('تۆڕی ناوخۆیی')) {
+      throw err;
+    }
+    throw new Error('نەتوانرا دۆمەینەکە بپشکنرێت.');
+  }
+
+  return parsed;
+}
+
+function rewriteM3u8Manifest(manifestText: string, baseUrl: string): string {
+  const lines = manifestText.split(/\r?\n/);
+  const base = new URL(baseUrl);
+
+  return lines
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+
+      // Rewrite URI="..." attributes inside tags like #EXT-X-KEY or #EXT-X-MEDIA
+      if (trimmed.startsWith('#')) {
+        return line.replace(/URI="([^"]+)"/g, (_match, rawUri: string) => {
+          try {
+            const resolved = new URL(rawUri, base).toString();
+            return `URI="/api/proxy-stream?url=${encodeURIComponent(resolved)}"`;
+          } catch {
+            return `URI="${rawUri}"`;
+          }
+        });
+      }
+
+      // Rewrite media / variant playlist lines
+      try {
+        const resolved = new URL(trimmed, base).toString();
+        return `/api/proxy-stream?url=${encodeURIComponent(resolved)}`;
+      } catch {
+        return line;
+      }
+    })
+    .join('\n');
+}
+
+async function createServer() {
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+
+  // Proxy for fetching M3U / M3U8 playlists without browser CORS issues
+  app.get('/api/fetch-playlist', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({ error: 'ناونیشانی لیستەکە بەتاڵە.' });
+      return;
+    }
+
+    try {
+      const targetUrl = await validatePublicUrl(rawUrl);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+
+      const upstream = await fetch(targetUrl.toString(), {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Qaladze_IPTV/1.0',
+          Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
+        },
+        redirect: 'follow',
+      });
+      clearTimeout(timeout);
+
+      if (!upstream.ok) {
+        res.status(upstream.status).json({
+          error: `سێرڤەر وەڵامی دایەوە بە کۆدی ${upstream.status}`,
+        });
+        return;
+      }
+
+      const contentLength = Number(upstream.headers.get('content-length') || '0');
+      if (contentLength > 15 * 1024 * 1024) {
+        res.status(413).json({ error: 'قەبارەی فایلەکە زۆر گەورەیە (لە 15MB زیاترە).' });
+        return;
+      }
+
+      const text = await upstream.text();
+      if (text.length > 15 * 1024 * 1024) {
+        res.status(413).json({ error: 'قەبارەی فایلەکە زۆر گەورەیە.' });
+        return;
+      }
+
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(text);
+    } catch (err) {
+      const message =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'کاتی چاوەڕوانی تەواو بوو.'
+          : err instanceof Error
+            ? err.message
+            : 'هەڵەیەک لە هێنانی لیستەکە ڕوویدا.';
+      res.status(502).json({ error: message });
+    }
+  });
+
+  // Stream proxy for CORS-blocked HLS manifests and segments
+  app.get('/api/proxy-stream', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).send('Missing url');
+      return;
+    }
+
+    try {
+      const targetUrl = await validatePublicUrl(rawUrl);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+
+      const upstream = await fetch(targetUrl.toString(), {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; Qaladze_IPTV/1.0)',
+          Accept: '*/*',
+        },
+        redirect: 'follow',
+      });
+      clearTimeout(timeout);
+
+      if (!upstream.ok) {
+        res.status(upstream.status).send(`Upstream error: ${upstream.status}`);
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type') || '';
+      const finalUrl = upstream.url || targetUrl.toString();
+      const isManifest =
+        contentType.includes('mpegurl') ||
+        finalUrl.toLowerCase().includes('.m3u8') ||
+        finalUrl.toLowerCase().includes('.m3u');
+
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', 'no-store');
+
+      if (isManifest) {
+        const manifestText = await upstream.text();
+        const rewritten = rewriteM3u8Manifest(manifestText, finalUrl);
+        res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+        res.send(rewritten);
+        return;
+      }
+
+      if (contentType) {
+        res.setHeader('Content-Type', contentType);
+      }
+
+      if (upstream.body) {
+        const nodeStream = Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]);
+        nodeStream.on('error', () => {
+          if (!res.headersSent) res.status(502).end();
+          else res.end();
+        });
+        nodeStream.pipe(res);
+      } else {
+        const buffer = Buffer.from(await upstream.arrayBuffer());
+        res.send(buffer);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Proxy error';
+      if (!res.headersSent) {
+        res.status(502).send(message);
+      }
+    }
+  });
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('/{*splat}', (_req: Request, res: Response) => {
+      const indexHtml = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.status(404).send('Build not found');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+createServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

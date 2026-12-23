@@ -1,0 +1,6 @@
+{
+  "name": "شاشە IPTV — پەخشی ڕاستەوخۆی کەناڵەکان",
+  "description": "وێب ئەپێکی پێشکەوتووی IPTV بۆ پەخشی ڕاستەوخۆی کەناڵەکانی تەلەفزیۆن بە ئۆنلاین، پشتگیری لە لیستی M3U و پەخشی HLS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

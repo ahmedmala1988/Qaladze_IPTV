@@ -1,0 +1,290 @@
+import { useRef } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Film,
+  ListVideo,
+  Settings,
+  Tv,
+} from 'lucide-react';
+import type { AppLanguage, AppView, Channel, MovieItem, SeriesItem } from '../types/iptv';
+import { getDict, translateCategory } from '../i18n/translations';
+import { ChannelAvatar } from './ChannelAvatar';
+import { VodPosterCard } from './VodPosterCard';
+
+interface HomeHubProps {
+  channels: Channel[];
+  movies: MovieItem[];
+  series: SeriesItem[];
+  favoriteIds: Set<string>;
+  language: AppLanguage;
+  onNavigate: (view: AppView) => void;
+  onSelectChannel: (channel: Channel) => void;
+  onSelectMovie: (movie: MovieItem) => void;
+  onSelectSeries: (series: SeriesItem) => void;
+}
+
+export function HomeHub({
+  channels,
+  movies,
+  series,
+  favoriteIds,
+  language,
+  onNavigate,
+  onSelectChannel,
+  onSelectMovie,
+  onSelectSeries,
+}: HomeHubProps) {
+  const movieStripRef = useRef<HTMLDivElement | null>(null);
+  const seriesStripRef = useRef<HTMLDivElement | null>(null);
+  const t = getDict(language);
+  const isRtl = t.dir === 'rtl';
+
+  const recentMovies =
+    movies.filter((m) => m.recentlyAdded).length > 0
+      ? movies.filter((m) => m.recentlyAdded)
+      : movies;
+  const kurdishChannels = channels.filter((c) => c.language === 'کوردی').slice(0, 8);
+
+  const scrollStrip = (ref: React.RefObject<HTMLDivElement | null>, dir: 'prev' | 'next') => {
+    const el = ref.current;
+    if (!el) return;
+    const step = dir === 'next' ? 420 : -420;
+    el.scrollBy({ left: isRtl ? -step : step, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-2 sm:pt-5 pb-12 space-y-10">
+      {/* Center Smart TV 3-over-2 Vibrant Launcher Grid */}
+      <section aria-label={t.nav.home} className="flex flex-col items-center gap-4 sm:gap-5 py-2 sm:py-4">
+        <div className="grid grid-cols-3 gap-3 sm:gap-5 w-full max-w-[540px]">
+          <button
+            type="button"
+            onClick={() => onNavigate('live')}
+            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            style={{
+              background: 'linear-gradient(145deg, #ff7070 0%, #ef3b5f 55%, #cf2955 100%)',
+            }}
+          >
+            <Tv className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
+            <div className="text-center">
+              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.liveTitle}</p>
+              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+                {t.home.liveSub} · {channels.length}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('movies')}
+            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            style={{
+              background: 'linear-gradient(145deg, #7c6cf6 0%, #5b45e8 55%, #4132b8 100%)',
+            }}
+          >
+            <Film className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
+            <div className="text-center">
+              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.moviesTitle}</p>
+              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+                {t.home.moviesSub} · {movies.length}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('series')}
+            className="tv-tile aspect-square rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            style={{
+              background: 'linear-gradient(145deg, #d946a8 0%, #b8298e 55%, #8b2075 100%)',
+            }}
+          >
+            <Clapperboard className="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.75]" />
+            <div className="text-center">
+              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.seriesTitle}</p>
+              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+                {t.home.seriesSub} · {series.length}
+              </p>
+            </div>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full max-w-[540px]">
+          <button
+            type="button"
+            onClick={() => onNavigate('playlists')}
+            className="tv-tile h-28 sm:h-32 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            style={{
+              background: 'linear-gradient(145deg, #ffae2b 0%, #ff7a14 55%, #e65100 100%)',
+            }}
+          >
+            <ListVideo className="w-9 h-9 sm:w-11 sm:h-11 stroke-[1.75]" />
+            <div className="text-center">
+              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.playlistTitle}</p>
+              <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.playlistSub}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="tv-tile h-28 sm:h-32 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            style={{
+              background: 'linear-gradient(145deg, #1ea7f5 0%, #0d62b8 55%, #0c2e6b 100%)',
+            }}
+          >
+            <Settings className="w-9 h-9 sm:w-11 sm:h-11 stroke-[1.75]" />
+            <div className="text-center">
+              <p className="text-sm sm:text-base font-bold leading-tight">{t.home.settingsTitle}</p>
+              <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.settingsSub}</p>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      {/* Recently Added Movies Shelf */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg sm:text-xl font-bold text-white">{t.home.recentMovies}</h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('movies')}
+              className="text-xs font-medium text-sky-300 hover:text-white transition-colors whitespace-nowrap cursor-pointer mx-1"
+            >
+              {t.home.viewAll}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(movieStripRef, 'prev')}
+              aria-label={t.home.prev}
+              className="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center cursor-pointer"
+            >
+              {isRtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(movieStripRef, 'next')}
+              aria-label={t.home.next}
+              className="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center cursor-pointer"
+            >
+              {isRtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div ref={movieStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-3 pt-1">
+          {recentMovies.map((movie) => (
+            <div key={movie.id} className="w-[155px] sm:w-[190px] lg:w-[205px] shrink-0">
+              <VodPosterCard
+                title={movie.title}
+                subtitle={movie.subtitle}
+                year={movie.year}
+                genre={movie.genre}
+                rating={movie.rating}
+                quality={movie.quality}
+                posterGradient={movie.posterGradient}
+                posterAccent={movie.posterAccent}
+                posterMotif={movie.posterMotif}
+                posterImage={movie.posterImage}
+                isFavorite={favoriteIds.has(movie.id)}
+                onClick={() => onSelectMovie(movie)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Series Shelf */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg sm:text-xl font-bold text-white">{t.home.featuredSeries}</h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('series')}
+              className="text-xs font-medium text-sky-300 hover:text-white transition-colors whitespace-nowrap cursor-pointer mx-1"
+            >
+              {t.home.viewAll}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(seriesStripRef, 'prev')}
+              aria-label={t.home.prev}
+              className="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center cursor-pointer"
+            >
+              {isRtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(seriesStripRef, 'next')}
+              aria-label={t.home.next}
+              className="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center cursor-pointer"
+            >
+              {isRtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div ref={seriesStripRef} className="flex gap-4 overflow-x-auto no-scrollbar pb-3 pt-1">
+          {series.map((show) => (
+            <div key={show.id} className="w-[155px] sm:w-[190px] lg:w-[205px] shrink-0">
+              <VodPosterCard
+                title={show.title}
+                subtitle={show.subtitle}
+                year={show.year}
+                genre={show.genre}
+                rating={show.rating}
+                quality={show.quality}
+                badgeText={`${show.seasons.length} ${t.home.seasonsSuffix}`}
+                posterGradient={show.posterGradient}
+                posterAccent={show.posterAccent}
+                posterMotif={show.posterMotif}
+                posterImage={show.posterImage}
+                isFavorite={favoriteIds.has(show.id)}
+                onClick={() => onSelectSeries(show)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Fast Access Kurdish Live Channels Row */}
+      {kurdishChannels.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg sm:text-xl font-bold text-white">{t.home.quickKurdish}</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('live')}
+              className="text-xs font-medium text-sky-300 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {t.home.allChannels}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            {kurdishChannels.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => onSelectChannel(ch)}
+                className="tv-glass tv-poster rounded-xl p-3 flex flex-col items-center text-center gap-2.5 hover:bg-white/10 cursor-pointer"
+              >
+                <ChannelAvatar name={ch.name} logo={ch.logo} size="md" />
+                <div className="min-w-0 w-full">
+                  <p className="text-xs font-semibold text-white truncate">{ch.name}</p>
+                  <p className="text-[11px] text-sky-200/80 truncate mt-0.5">
+                    {translateCategory(ch.group, language)}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

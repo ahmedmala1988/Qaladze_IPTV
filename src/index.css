@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Vazirmatn", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-display: "Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --tv-bg-deep: #03091e;
+    --tv-bg-mid: #071b52;
+    --tv-surface: rgba(10, 24, 62, 0.72);
+    --tv-surface-strong: rgba(8, 19, 50, 0.88);
+    --tv-border: rgba(147, 197, 253, 0.16);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--tv-bg-deep);
+    color: #f8fafc;
+    overflow-x: hidden;
+  }
+
+  /* High-visibility 10-foot TV remote / keyboard focus ring */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Deep royal cobalt Smart TV glass surfaces */
+.tv-glass {
+  background: var(--tv-surface);
+  border: 1px solid var(--tv-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.tv-glass-strong {
+  background: var(--tv-surface-strong);
+  border: 1px solid rgba(147, 197, 253, 0.2);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+/* Smooth Smart TV launcher tile interaction */
+.tv-tile {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.tv-tile:hover,
+.tv-tile:focus-visible {
+  transform: translateY(-4px) scale(1.03);
+  filter: brightness(1.06);
+  box-shadow: 0 22px 44px -12px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.tv-tile:active {
+  transform: scale(0.985);
+}
+
+/* Cinema poster hover lift */
+.tv-poster {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.tv-poster:hover,
+.tv-poster:focus-visible {
+  transform: translateY(-5px) scale(1.03);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(125, 211, 252, 0.72);
+}
+
+/* Subtle horizontal wave motion */
+@keyframes wave-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-1.5%, 1%, 0) scale(1.02);
+  }
+}
+
+.tv-wave-animate {
+  animation: wave-drift 22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-wave-animate {
+    animation: none;
+  }
+  .tv-tile,
+  .tv-poster {
+    transition: none;
+  }
+}
+
+/* Clean scrollbar hidden utility for carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Deep blue scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(3, 9, 30, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.28);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.48);
+}
