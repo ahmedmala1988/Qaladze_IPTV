@@ -82,6 +82,20 @@ export interface TranslationDict {
     addFav: string;
     removeFav: string;
     channelCountShort: string;
+    searchFieldAll: string;
+    searchFieldName: string;
+    searchFieldNumber: string;
+    searchFieldCategory: string;
+    searchFieldOrigin: string;
+    onlyFhd: string;
+    onlyFavorites: string;
+    enterToPlay: string;
+    recentSearchesLabel: string;
+    searchTips: string;
+    matchBadgeName: string;
+    matchBadgeNumber: string;
+    matchBadgeCategory: string;
+    matchBadgeOrigin: string;
   };
   // VOD (Movies & Series)
   vod: {
@@ -410,6 +424,20 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       addFav: 'زیادکردن بۆ دڵخوازەکان',
       removeFav: 'لابردن لە دڵخوازەکان',
       channelCountShort: 'کەناڵ',
+      searchFieldAll: 'هەموو',
+      searchFieldName: 'ناو',
+      searchFieldNumber: 'ژمارە',
+      searchFieldCategory: 'پۆل',
+      searchFieldOrigin: 'وڵات/زمان',
+      onlyFhd: 'تەنها FHD',
+      onlyFavorites: 'دڵخوازەکان',
+      enterToPlay: 'Enter بۆ پەخش',
+      recentSearchesLabel: 'گەڕانی خێرا:',
+      searchTips: 'نموونە: ناو، ژمارە (001)، یان زیاتر لە وشەیەک (rudaw fhd)',
+      matchBadgeName: 'ناو',
+      matchBadgeNumber: 'ژمارە',
+      matchBadgeCategory: 'پۆل',
+      matchBadgeOrigin: 'زمان/وڵات',
     },
     vod: {
       moviesTitle: 'فیلمەکان',
@@ -729,6 +757,20 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       addFav: 'إضافة إلى المفضلة',
       removeFav: 'إزالة من المفضلة',
       channelCountShort: 'قناة',
+      searchFieldAll: 'الكل',
+      searchFieldName: 'الاسم',
+      searchFieldNumber: 'الرقم',
+      searchFieldCategory: 'الفئة',
+      searchFieldOrigin: 'البلد/اللغة',
+      onlyFhd: 'FHD فقط',
+      onlyFavorites: 'المفضلة',
+      enterToPlay: 'Enter للتشغيل',
+      recentSearchesLabel: 'بحث سريع:',
+      searchTips: 'مثال: الاسم، الرقم (001)، أو كلمتين (rudaw fhd)',
+      matchBadgeName: 'الاسم',
+      matchBadgeNumber: 'الرقم',
+      matchBadgeCategory: 'الفئة',
+      matchBadgeOrigin: 'اللغة/البلد',
     },
     vod: {
       moviesTitle: 'الأفلام',
@@ -1048,6 +1090,20 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       addFav: 'Add to favorites',
       removeFav: 'Remove from favorites',
       channelCountShort: 'ch',
+      searchFieldAll: 'All',
+      searchFieldName: 'Name',
+      searchFieldNumber: 'Number',
+      searchFieldCategory: 'Category',
+      searchFieldOrigin: 'Origin',
+      onlyFhd: 'FHD Only',
+      onlyFavorites: 'Favorites',
+      enterToPlay: 'Enter to play',
+      recentSearchesLabel: 'Quick:',
+      searchTips: 'Try name, number (001), or multiple words (e.g. rudaw fhd)',
+      matchBadgeName: 'Name',
+      matchBadgeNumber: 'No.',
+      matchBadgeCategory: 'Cat',
+      matchBadgeOrigin: 'Lang/Region',
     },
     vod: {
       moviesTitle: 'Movies',

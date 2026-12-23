@@ -405,8 +405,11 @@ export default function App() {
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
+    let favCount = 0;
     playlistFilteredChannels.forEach((ch) => {
-      counts.set(ch.group, (counts.get(ch.group) ?? 0) + 1);
+      const grp = ch.group || 'گشتی';
+      counts.set(grp, (counts.get(grp) ?? 0) + 1);
+      if (favoritesSet.has(ch.id)) favCount++;
     });
     const list = Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
@@ -418,15 +421,19 @@ export default function App() {
         if (bi !== -1) return 1;
         return b.count - a.count;
       });
-    return list;
-  }, [playlistFilteredChannels]);
+    return [
+      { name: 'هەموو', count: playlistFilteredChannels.length },
+      ...(favCount > 0 ? [{ name: 'دڵخوازەکان', count: favCount }] : []),
+      ...list,
+    ];
+  }, [playlistFilteredChannels, favoritesSet]);
 
   const languages = useMemo(() => {
     const set = new Set<string>();
     playlistFilteredChannels.forEach((ch) => {
       if (ch.language) set.add(ch.language);
     });
-    return Array.from(set);
+    return ['هەموو', ...Array.from(set)];
   }, [playlistFilteredChannels]);
 
   const activeChannel = useMemo(
