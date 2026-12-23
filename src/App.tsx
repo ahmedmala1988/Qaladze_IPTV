@@ -828,9 +828,22 @@ export default function App() {
       let content = '';
       let lastError = t.toasts.fetchFailed;
 
+      const fetchWithTimeout = async (target: string, ms: number) => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), ms);
+        try {
+          return await fetch(target, { signal: controller.signal });
+        } finally {
+          window.clearTimeout(timer);
+        }
+      };
+
       // 1) Try server/serverless proxy first (handles non-CORS playlists)
       try {
-        const res = await fetch(`/api/fetch-playlist?url=${encodeURIComponent(parsedUrl.toString())}`);
+        const res = await fetchWithTimeout(
+          `/api/fetch-playlist?url=${encodeURIComponent(parsedUrl.toString())}`,
+          15000
+        );
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
 
         if (res.ok && !contentType.includes('text/html')) {
@@ -858,14 +871,10 @@ export default function App() {
         // Ignore proxy failure and try direct fetch fallback below
       }
 
-      // 2) Fallback: direct browser fetch (works on Vercel static hosts, mobile & CORS-enabled packs like iptv-org)
+      // 2) Fallback: pure CORS-simple GET (no custom headers -> avoids OPTIONS preflight on iOS Safari / iptv-org)
       if (!content) {
         try {
-          const directRes = await fetch(parsedUrl.toString(), {
-            headers: {
-              Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
-            },
-          });
+          const directRes = await fetchWithTimeout(parsedUrl.toString(), 15000);
           if (directRes.ok) {
             const directText = await directRes.text();
             if (isValidM3u(directText)) {
