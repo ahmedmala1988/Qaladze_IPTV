@@ -14,6 +14,7 @@ import {
 import type { AppSettings, QualityPreset } from '../types/iptv';
 import { getDict } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -265,15 +266,18 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Multi-platform note */}
-      <div className="tv-glass rounded-2xl p-5 flex items-start gap-3.5 border border-white/10">
-        <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/25 flex items-center justify-center shrink-0">
-          <MonitorSmartphone className="w-5 h-5 text-sky-300" />
+      {/* Multi-platform & PWA install */}
+      <div className="tv-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-white/10">
+        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+          <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/25 flex items-center justify-center shrink-0">
+            <MonitorSmartphone className="w-5 h-5 text-sky-300" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white">{t.settings.pwaTitle}</h3>
+            <p className="text-xs text-blue-200/70 mt-1 leading-relaxed">{t.settings.pwaDesc}</p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-sm font-bold text-white">{t.settings.pwaTitle}</h3>
-          <p className="text-xs text-blue-200/70 mt-1 leading-relaxed">{t.settings.pwaDesc}</p>
-        </div>
+        <PWAInstallButton language={settings.language} />
       </div>
     </section>
   );

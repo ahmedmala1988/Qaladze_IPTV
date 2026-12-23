@@ -19,6 +19,7 @@ import { ChannelManagerModal } from './components/ChannelManagerModal';
 import { ChannelSidebar } from './components/ChannelSidebar';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { HomeHub } from './components/HomeHub';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { PinPromptModal, type PinPurpose } from './components/PinPromptModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { PlaylistsView } from './components/PlaylistsView';
@@ -1764,6 +1765,8 @@ export default function App() {
           <span>{toast}</span>
         </div>
       )}
+
+      <OfflineIndicator language={language} />
     </div>
   );
 }

@@ -3,12 +3,121 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {VitePWA} from 'vite-plugin-pwa';
+
+const PWA_MANIFEST = {
+  id: '/',
+  name: 'Qaladze_IPTV — پەخشی ڕاستەوخۆ، فیلم و زنجیرە',
+  short_name: 'Qaladze_IPTV',
+  description:
+    'ئەپێکی پێشکەوتووی Smart TV و IPTV بۆ کەناڵە کوردی و جیهانییەکان، فیلم و زنجیرە بە فول کوالیتی.',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone' as const,
+  orientation: 'any' as const,
+  background_color: '#03091E',
+  theme_color: '#071A4D',
+  lang: 'ckb',
+  dir: 'rtl' as const,
+  categories: ['entertainment', 'video'],
+  icons: [
+    {
+      src: '/pwa-192x192.png',
+      sizes: '192x192',
+      type: 'image/png',
+      purpose: 'any',
+    },
+    {
+      src: '/pwa-512x512.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'any',
+    },
+    {
+      src: '/pwa-maskable-512x512.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+  ],
+  screenshots: [
+    {
+      src: '/screenshots/tv-wide.png',
+      sizes: '1280x720',
+      type: 'image/png',
+      form_factor: 'wide' as const,
+      label: 'Qaladze_IPTV Smart TV & Live Channels',
+    },
+    {
+      src: '/screenshots/mobile-narrow.png',
+      sizes: '720x1280',
+      type: 'image/png',
+      form_factor: 'narrow' as const,
+      label: 'Qaladze_IPTV Mobile Player & Categories',
+    },
+  ],
+};
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        manifestFilename: 'manifest.json',
+        includeAssets: [
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'apple-touch-icon.png',
+          'screenshots/tv-wide.png',
+          'screenshots/mobile-narrow.png',
+          'assets/aistudio/IMG_6083_ccf3a74d.png',
+        ],
+        manifest: PWA_MANIFEST,
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/IMG_6075*', 'assets/aistudio/image_2a11d8f1*'],
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+          ],
+        },
+        devOptions: {
+          enabled: true,
+          type: 'module',
+        },
+      }),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

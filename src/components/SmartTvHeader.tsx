@@ -11,6 +11,7 @@ import {
 import type { AppLanguage, AppView } from '../types/iptv';
 import { getDict } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SmartTvHeaderProps {
   view: AppView;
@@ -70,7 +71,7 @@ export function SmartTvHeader({
           dir="ltr"
         >
           <img
-            src="/assets/aistudio/IMG_6083_ccf3a74d.png"
+            src="/pwa-192x192.png"
             alt="Qaladze_IPTV"
             className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shadow-lg shadow-blue-950/70 ring-1 ring-white/20 group-hover:scale-105 transition-transform"
           />
@@ -111,8 +112,9 @@ export function SmartTvHeader({
           </nav>
         )}
 
-        {/* Utility icons + Language Switcher + Live Clock */}
+        {/* Utility icons + Install + Language Switcher + Live Clock */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <PWAInstallButton language={language} compact />
           <LanguageSwitcher
             language={language}
             onChange={onLanguageChange}

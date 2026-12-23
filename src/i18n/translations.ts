@@ -319,6 +319,15 @@ export interface TranslationDict {
     unlock: string;
     defaultHint: string;
   };
+  pwa: {
+    installApp: string;
+    installIos: string;
+    iosTitle: string;
+    iosStep1: string;
+    iosStep2: string;
+    close: string;
+    offlineNotice: string;
+  };
 }
 
 export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
@@ -631,6 +640,15 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       unlock: 'کردنەوە',
       defaultHint: 'کۆدی بنەڕەتی: 0000',
     },
+    pwa: {
+      installApp: 'دامەزراندنی ئەپ',
+      installIos: 'زیادکردن بۆ شاشە',
+      iosTitle: 'دامەزراندن لەسەر ئایفۆن / ئایپاد',
+      iosStep1: '١. دوگمەی Share لە خوارەوەی Safari داگرە.',
+      iosStep2: '٢. بڕۆ خوارەوە و Add to Home Screen هەڵبژێرە.',
+      close: 'داخستن',
+      offlineNotice: 'دۆخی بێ ئینتەرنێت — زانیارییە پاشەکەوتکراوەکان بەکاردێن',
+    },
   },
   ar: {
     dir: 'rtl',
@@ -941,6 +959,15 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       unlock: 'فتح',
       defaultHint: 'الرمز الافتراضي: 0000',
     },
+    pwa: {
+      installApp: 'تثبيت التطبيق',
+      installIos: 'تثبيت على iOS',
+      iosTitle: 'التثبيت على iPhone / iPad',
+      iosStep1: '1. اضغط على زر المشاركة (Share) في شريط Safari.',
+      iosStep2: '2. مرر للأسفل واختر إضافة إلى الشاشة الرئيسية (Add to Home Screen).',
+      close: 'إغلاق',
+      offlineNotice: 'وضع عدم الاتصال — يتم استخدام البيانات المخزنة',
+    },
   },
   en: {
     dir: 'ltr',
@@ -1250,6 +1277,15 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       cancel: 'Cancel',
       unlock: 'Unlock',
       defaultHint: 'Default PIN: 0000',
+    },
+    pwa: {
+      installApp: 'Install App',
+      installIos: 'Install on iOS',
+      iosTitle: 'Install on iPhone / iPad',
+      iosStep1: '1. Tap the Share button in the Safari toolbar.',
+      iosStep2: '2. Scroll down and tap Add to Home Screen.',
+      close: 'Close',
+      offlineNotice: 'Offline Mode — Cached data is being used',
     },
   },
 };
