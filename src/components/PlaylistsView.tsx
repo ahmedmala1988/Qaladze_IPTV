@@ -36,6 +36,7 @@ export function PlaylistsView({
 }: PlaylistsViewProps) {
   const [loadingPackId, setLoadingPackId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number } | null>(null);
   const t = getDict(language);
 
   const handleInstallPack = async (pack: PublicPack) => {
@@ -50,6 +51,28 @@ export function PlaylistsView({
     }
   };
 
+  const unloadedPacks = PUBLIC_IPTV_PACKS.filter(
+    (pack) => !playlists.some((p) => p.url === pack.url)
+  );
+
+  const handleLoadAllPacks = async () => {
+    if (bulkProgress || unloadedPacks.length === 0) return;
+    setErrorMsg(null);
+    const total = unloadedPacks.length;
+    for (let i = 0; i < unloadedPacks.length; i++) {
+      const pack = unloadedPacks[i];
+      setBulkProgress({ current: i + 1, total });
+      setLoadingPackId(pack.id);
+      try {
+        await onLoadPack(pack);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : t.playlists.loadError);
+      }
+    }
+    setLoadingPackId(null);
+    setBulkProgress(null);
+  };
+
   const handleExportAll = () => {
     const m3u = exportChannelsToM3u(channels);
     const blob = new Blob([m3u], { type: 'application/x-mpegurl;charset=utf-8' });
@@ -62,7 +85,9 @@ export function PlaylistsView({
   };
 
   const handleExportPlaylist = (playlist: PlaylistSource) => {
-    const listChannels = channels.filter((ch) => ch.playlistId === playlist.id);
+    const listChannels = channels.filter(
+      (ch) => ch.playlistId === playlist.id || ch.sourceId === playlist.id
+    );
     if (listChannels.length === 0) return;
     const m3u = exportChannelsToM3u(listChannels);
     const blob = new Blob([m3u], { type: 'application/x-mpegurl;charset=utf-8' });
@@ -148,20 +173,31 @@ export function PlaylistsView({
             return (
               <div
                 key={playlist.id}
-                className="tv-glass rounded-2xl p-5 flex flex-col justify-between gap-4 border border-white/10 hover:border-blue-400/35 transition-colors"
+                className={`tv-glass rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-colors ${
+                  isBuiltin
+                    ? 'border-blue-400/40 bg-blue-500/10'
+                    : 'border-white/10 hover:border-blue-400/35'
+                }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-blue-200">
-                      {isBuiltin
-                        ? t.playlists.typeBuiltin
-                        : playlist.type === 'url'
-                        ? t.playlists.typeUrl
-                        : playlist.type === 'file'
-                        ? t.playlists.typeFile
-                        : t.playlists.typeCustom}
-                    </span>
-                    <span className="text-[11px] text-blue-200/50 font-mono-nums">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-white/10 text-blue-200 shrink-0">
+                        {isBuiltin
+                          ? t.playlists.typeBuiltin
+                          : playlist.type === 'url'
+                          ? t.playlists.typeUrl
+                          : playlist.type === 'file'
+                          ? t.playlists.typeFile
+                          : t.playlists.typeCustom}
+                      </span>
+                      {!isBuiltin && (
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 truncate">
+                          {t.playlists.mergedInBuiltin}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-blue-200/50 font-mono-nums shrink-0">
                       {playlist.addedAt}
                     </span>
                   </div>
@@ -217,9 +253,33 @@ export function PlaylistsView({
 
       {/* Public packs */}
       <div className="space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-white">{t.playlists.publicPacksTitle}</h2>
-          <p className="text-xs text-blue-200/65 mt-0.5">{t.playlists.publicPacksSub}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-white">{t.playlists.publicPacksTitle}</h2>
+            <p className="text-xs text-blue-200/65 mt-0.5">{t.playlists.publicPacksSub}</p>
+          </div>
+          {unloadedPacks.length > 0 && (
+            <button
+              type="button"
+              onClick={handleLoadAllPacks}
+              disabled={Boolean(bulkProgress) || Boolean(loadingPackId)}
+              className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              {bulkProgress ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span className="font-mono-nums">
+                    {bulkProgress.current}/{bulkProgress.total}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <DownloadCloud className="w-3.5 h-3.5" />
+                  <span>{t.playlists.loadAllPacks}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {errorMsg && (
@@ -257,7 +317,7 @@ export function PlaylistsView({
                       <button
                         type="button"
                         onClick={() => handleInstallPack(pack)}
-                        disabled={isLoading}
+                        disabled={isLoading || Boolean(bulkProgress)}
                         className="text-blue-200 hover:text-white transition-colors cursor-pointer"
                       >
                         {isLoading ? t.playlists.refreshing : t.playlists.refresh}
@@ -267,7 +327,7 @@ export function PlaylistsView({
                     <button
                       type="button"
                       onClick={() => handleInstallPack(pack)}
-                      disabled={isLoading}
+                      disabled={isLoading || Boolean(bulkProgress)}
                       className="w-full h-10 rounded-xl bg-blue-600/80 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       {isLoading ? (

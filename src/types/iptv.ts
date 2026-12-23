@@ -10,6 +10,7 @@ export interface Channel {
   tvgId?: string;
   isCustom?: boolean;
   playlistId: string;
+  sourceId?: string;
   isFullQualityHint?: boolean;
   locked?: boolean;
   hidden?: boolean;
@@ -109,6 +110,7 @@ export interface MovieItem {
   posterMotif: PosterMotif;
   posterImage?: string;
   playlistId?: string;
+  sourceId?: string;
   isCustom?: boolean;
   recentlyAdded?: boolean;
 }

@@ -122,6 +122,40 @@ function readJsonWithFallback<T>(primaryKey: string, legacyKey: string, fallback
   return readJson<T>(legacyKey, fallback);
 }
 
+const DEFAULT_CHANNEL_URL_SET = new Set(DEFAULT_CHANNELS.map((ch) => ch.url.trim()));
+
+function normalizeImportedChannels(items: Channel[]): Channel[] {
+  const seenUrls = new Set(DEFAULT_CHANNEL_URL_SET);
+  const normalized: Channel[] = [];
+  let nextNum = DEFAULT_CHANNELS.length + 1;
+
+  for (const ch of items) {
+    const cleanUrl = (ch.url || '').trim();
+    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+    const sourceId =
+      ch.sourceId || (ch.playlistId && ch.playlistId !== 'builtin' ? ch.playlistId : undefined);
+    normalized.push({
+      ...ch,
+      url: cleanUrl,
+      playlistId: 'builtin',
+      sourceId,
+      isCustom: true,
+      number: nextNum++,
+    });
+  }
+
+  return normalized;
+}
+
+function normalizeImportedMovies(items: MovieItem[]): MovieItem[] {
+  return items.map((m) => ({
+    ...m,
+    playlistId: 'builtin',
+    sourceId: m.sourceId || (m.playlistId && m.playlistId !== 'builtin' ? m.playlistId : undefined),
+  }));
+}
+
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
     try {
@@ -175,10 +209,12 @@ export default function App() {
     readJsonWithFallback<PlaylistSource[]>(STORAGE_KEYS.playlists, 'shasha_iptv_playlists_v1', [])
   );
   const [importedChannels, setImportedChannels] = useState<Channel[]>(() =>
-    readJsonWithFallback<Channel[]>(STORAGE_KEYS.importedChannels, 'shasha_iptv_channels_v1', [])
+    normalizeImportedChannels(
+      readJsonWithFallback<Channel[]>(STORAGE_KEYS.importedChannels, 'shasha_iptv_channels_v1', [])
+    )
   );
   const [importedMovies, setImportedMovies] = useState<MovieItem[]>(() =>
-    readJson<MovieItem[]>(STORAGE_KEYS.importedMovies, [])
+    normalizeImportedMovies(readJson<MovieItem[]>(STORAGE_KEYS.importedMovies, []))
   );
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     readJsonWithFallback<string[]>(STORAGE_KEYS.favorites, 'shasha_iptv_favorites_v1', [])
@@ -250,6 +286,16 @@ export default function App() {
 
   const digitTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const customPlaylistsRef = useRef(customPlaylists);
+  const importedChannelsRef = useRef(importedChannels);
+
+  useEffect(() => {
+    customPlaylistsRef.current = customPlaylists;
+  }, [customPlaylists]);
+
+  useEffect(() => {
+    importedChannelsRef.current = importedChannels;
+  }, [importedChannels]);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -387,20 +433,30 @@ export default function App() {
     [importedMovies]
   );
 
-  const playlists = useMemo(
-    () => [
-      { ...BUILTIN_PLAYLIST, channelCount: DEFAULT_CHANNELS.length, movieCount: DEFAULT_MOVIES.length },
-      ...customPlaylists,
-    ],
-    [customPlaylists]
-  );
+  const playlists = useMemo(() => {
+    const builtinCount = allChannels.filter((ch) => ch.playlistId === 'builtin').length;
+    return [
+      {
+        ...BUILTIN_PLAYLIST,
+        name: t.playlists.builtinPlaylistName,
+        channelCount: builtinCount,
+        movieCount: allMovies.length,
+      },
+      ...customPlaylists.map((pl) => ({
+        ...pl,
+        channelCount: allChannels.filter((ch) => ch.sourceId === pl.id).length,
+      })),
+    ];
+  }, [allChannels, allMovies.length, customPlaylists, t.playlists.builtinPlaylistName]);
 
   const favoritesSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const vodFavoritesSet = useMemo(() => new Set(vodFavoriteIds), [vodFavoriteIds]);
 
   const playlistFilteredChannels = useMemo(() => {
     if (selectedPlaylistId === 'all') return allChannels;
-    return allChannels.filter((ch) => ch.playlistId === selectedPlaylistId);
+    return allChannels.filter(
+      (ch) => ch.playlistId === selectedPlaylistId || ch.sourceId === selectedPlaylistId
+    );
   }, [allChannels, selectedPlaylistId]);
 
   const categories = useMemo(() => {
@@ -771,65 +827,100 @@ export default function App() {
 
   const handleImportM3uContent = useCallback(
     (name: string, content: string, type: 'url' | 'file', url?: string) => {
-      const playlistId = `pl-${Date.now()}`;
-      const startNum = allChannels.length + 1;
+      const existingSource = url
+        ? customPlaylistsRef.current.find((p) => p.url === url)
+        : undefined;
+      const sourceId =
+        existingSource?.id || `src-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const { channels: parsedChannels, movies: parsedMovies } = parseM3uPlaylistFull(
         content,
-        playlistId,
-        startNum
+        sourceId,
+        DEFAULT_CHANNELS.length + 1
       );
 
       if (parsedChannels.length === 0 && parsedMovies.length === 0) {
         throw new Error('هیچ کەناڵ یان فیلمێکی دروست لەم لیستەدا نەدۆزرایەوە.');
       }
 
-      const source: PlaylistSource = {
-        id: playlistId,
-        name,
-        url,
-        type,
-        channelCount: parsedChannels.length,
-        movieCount: parsedMovies.length,
-        addedAt: new Date().toLocaleDateString('ckb-IQ'),
-      };
+      const remainingImported = existingSource
+        ? importedChannelsRef.current.filter(
+            (ch) => ch.sourceId !== existingSource.id && ch.playlistId !== existingSource.id
+          )
+        : importedChannelsRef.current;
 
-      setCustomPlaylists((prev) => {
-        const withoutSameUrl = url ? prev.filter((p) => p.url !== url) : prev;
-        return [source, ...withoutSameUrl];
-      });
-      setImportedChannels((prev) => {
-        const oldPlaylistId = url
-          ? customPlaylists.find((p) => p.url === url)?.id
-          : undefined;
-        const cleaned = oldPlaylistId
-          ? prev.filter((ch) => ch.playlistId !== oldPlaylistId)
-          : prev;
-        return [...cleaned, ...parsedChannels];
-      });
-      if (parsedMovies.length > 0 || url) {
-        const oldPlaylistId = url
-          ? customPlaylists.find((p) => p.url === url)?.id
-          : undefined;
-        setImportedMovies((prev) => {
-          const cleaned = oldPlaylistId
-            ? prev.filter((m) => m.playlistId !== oldPlaylistId)
-            : prev;
-          return [...parsedMovies, ...cleaned];
+      const existingUrlSet = new Set([
+        ...DEFAULT_CHANNEL_URL_SET,
+        ...remainingImported.map((ch) => ch.url.trim()),
+      ]);
+
+      const mergedNewChannels: Channel[] = [];
+      let nextNum = DEFAULT_CHANNELS.length + remainingImported.length + 1;
+      for (const ch of parsedChannels) {
+        const cleanUrl = ch.url.trim();
+        if (!cleanUrl || existingUrlSet.has(cleanUrl)) continue;
+        existingUrlSet.add(cleanUrl);
+        mergedNewChannels.push({
+          ...ch,
+          url: cleanUrl,
+          number: nextNum++,
+          playlistId: 'builtin',
+          sourceId,
+          isCustom: true,
         });
       }
 
-      if (parsedChannels.length > 0) {
-        setActiveChannelId(parsedChannels[0].id);
-        setSelectedPlaylistId(playlistId);
+      const mergedMovies: MovieItem[] = parsedMovies.map((m) => ({
+        ...m,
+        playlistId: 'builtin',
+        sourceId,
+      }));
+
+      const nextImported = normalizeImportedChannels([...remainingImported, ...mergedNewChannels]);
+      importedChannelsRef.current = nextImported;
+      setImportedChannels(nextImported);
+
+      const source: PlaylistSource = {
+        id: sourceId,
+        name,
+        url,
+        type,
+        channelCount: mergedNewChannels.length,
+        movieCount: mergedMovies.length,
+        addedAt: new Date().toLocaleDateString('ckb-IQ'),
+      };
+
+      const nextPlaylists = [
+        source,
+        ...customPlaylistsRef.current.filter(
+          (p) => p.id !== sourceId && (!url || p.url !== url)
+        ),
+      ];
+      customPlaylistsRef.current = nextPlaylists;
+      setCustomPlaylists(nextPlaylists);
+
+      if (mergedMovies.length > 0 || existingSource) {
+        setImportedMovies((prev) => {
+          const cleaned = existingSource
+            ? prev.filter(
+                (m) => m.sourceId !== existingSource.id && m.playlistId !== existingSource.id
+              )
+            : prev;
+          return [...mergedMovies, ...cleaned];
+        });
+      }
+
+      if (mergedNewChannels.length > 0) {
+        setActiveChannelId(mergedNewChannels[0].id);
+        setSelectedPlaylistId('builtin');
       }
 
       showToast(
-        `${name} زیادکرا (${parsedChannels.length} کەناڵ${
-          parsedMovies.length > 0 ? ` · ${parsedMovies.length} فیلم` : ''
+        `${name} → ${t.playlists.builtinPlaylistName} (+${mergedNewChannels.length} ${t.live.channelsWord}${
+          mergedMovies.length > 0 ? ` · ${mergedMovies.length} ${t.vod.moviesCountWord}` : ''
         })`
       );
     },
-    [allChannels.length, customPlaylists, showToast]
+    [showToast, t.live.channelsWord, t.playlists.builtinPlaylistName, t.vod.moviesCountWord]
   );
 
   const handleImportUrl = useCallback(
@@ -934,29 +1025,33 @@ export default function App() {
 
   const handleAddSingleChannel = useCallback(
     (input: { name: string; url: string; group: string; logo?: string }) => {
-      const playlistId = 'custom-single';
+      const sourceId = 'custom-single';
       const newChannel: Channel = {
         id: `custom-${Date.now()}`,
-        number: allChannels.length + 1,
+        number: DEFAULT_CHANNELS.length + importedChannelsRef.current.length + 1,
         name: input.name,
-        url: input.url,
+        url: input.url.trim(),
         group: input.group,
         logo: input.logo,
         language: input.group === 'کوردی' ? 'کوردی' : undefined,
         isCustom: true,
-        playlistId,
+        playlistId: 'builtin',
+        sourceId,
       };
-      setImportedChannels((prev) => [...prev, newChannel]);
+      const nextImported = normalizeImportedChannels([...importedChannelsRef.current, newChannel]);
+      importedChannelsRef.current = nextImported;
+      setImportedChannels(nextImported);
+
       setCustomPlaylists((prev) => {
-        const exists = prev.find((p) => p.id === playlistId);
+        const exists = prev.find((p) => p.id === sourceId);
         if (exists) {
           return prev.map((p) =>
-            p.id === playlistId ? { ...p, channelCount: p.channelCount + 1 } : p
+            p.id === sourceId ? { ...p, channelCount: p.channelCount + 1 } : p
           );
         }
         return [
           {
-            id: playlistId,
+            id: sourceId,
             name: 'کەناڵە تایبەتەکانی من',
             type: 'custom',
             channelCount: 1,
@@ -967,17 +1062,26 @@ export default function App() {
       });
       setActiveVodMedia(null);
       setActiveChannelId(newChannel.id);
+      setSelectedPlaylistId('builtin');
       setView('live');
-      showToast(`${newChannel.name} زیادکرا`);
+      showToast(`${newChannel.name} → ${t.playlists.builtinPlaylistName}`);
     },
-    [allChannels.length, showToast]
+    [showToast, t.playlists.builtinPlaylistName]
   );
 
   const handleRemovePlaylist = useCallback(
     (id: string) => {
       setCustomPlaylists((prev) => prev.filter((p) => p.id !== id));
-      setImportedChannels((prev) => prev.filter((ch) => ch.playlistId !== id));
-      setImportedMovies((prev) => prev.filter((m) => m.playlistId !== id));
+      setImportedChannels((prev) => {
+        const next = normalizeImportedChannels(
+          prev.filter((ch) => ch.playlistId !== id && ch.sourceId !== id)
+        );
+        importedChannelsRef.current = next;
+        return next;
+      });
+      setImportedMovies((prev) =>
+        prev.filter((m) => m.playlistId !== id && m.sourceId !== id)
+      );
       if (selectedPlaylistId === id) setSelectedPlaylistId('all');
       showToast(t.toasts.playlistRemoved);
     },

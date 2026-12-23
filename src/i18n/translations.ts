@@ -149,6 +149,8 @@ export interface TranslationDict {
     liveChannels: string;
     availableMovies: string;
     installedTitle: string;
+    builtinPlaylistName: string;
+    mergedInBuiltin: string;
     typeBuiltin: string;
     typeUrl: string;
     typeFile: string;
@@ -156,6 +158,7 @@ export interface TranslationDict {
     delete: string;
     publicPacksTitle: string;
     publicPacksSub: string;
+    loadAllPacks: string;
     loaded: string;
     refresh: string;
     refreshing: string;
@@ -488,13 +491,16 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       liveChannels: 'کەناڵی ڕاستەوخۆ',
       availableMovies: 'فیلمی بەردەست (VOD)',
       installedTitle: 'لیستە دامەزراوەکان',
+      builtinPlaylistName: 'کەناڵە بنەڕەتییەکان (Built-in)',
+      mergedInBuiltin: 'لە ناو بنەڕەتیدایە',
       typeBuiltin: 'بنەڕەتی',
       typeUrl: 'لینکی M3U',
       typeFile: 'فایلی ناوخۆیی',
       typeCustom: 'کەناڵی تایبەت',
       delete: 'سڕینەوە',
       publicPacksTitle: 'کۆمەڵە کەناڵە گشتییەکان',
-      publicPacksSub: 'کۆمەڵە کەناڵە کراوە و یاساییەکانی جیهان و کوردستان بە یەک کرتە باربکە',
+      publicPacksSub: 'کۆمەڵە کەناڵە کراوە و یاساییەکانی جیهان و کوردستان بە یەک کرتە باربکە بۆ ناو کەناڵە بنەڕەتییەکان',
+      loadAllPacks: 'هەمووی بخەرە ناو بنەڕەتی',
       loaded: 'بارکراوە',
       refresh: 'نوێکردنەوە',
       refreshing: 'نوێکردنەوە...',
@@ -821,13 +827,16 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       liveChannels: 'القنوات المباشرة',
       availableMovies: 'الأفلام المتاحة (VOD)',
       installedTitle: 'القوائم المثبتة',
+      builtinPlaylistName: 'القنوات الافتراضية (Built-in)',
+      mergedInBuiltin: 'ضمن الافتراضية',
       typeBuiltin: 'افتراضية',
       typeUrl: 'رابط M3U',
       typeFile: 'ملف محلي',
       typeCustom: 'قناة خاصة',
       delete: 'حذف',
       publicPacksTitle: 'حزم القنوات العامة',
-      publicPacksSub: 'قم بتحميل باقات القنوات المفتوحة والقانونية بنقرة واحدة',
+      publicPacksSub: 'قم بتحميل باقات القنوات المفتوحة والقانونية بنقرة واحدة إلى القنوات الافتراضية',
+      loadAllPacks: 'تحميل الكل للافتراضية',
       loaded: 'تم التحميل',
       refresh: 'تحديث',
       refreshing: 'جاري التحديث...',
@@ -1154,13 +1163,16 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       liveChannels: 'Live Channels',
       availableMovies: 'Available Movies (VOD)',
       installedTitle: 'Installed Playlists',
+      builtinPlaylistName: 'Built-in Channels',
+      mergedInBuiltin: 'In Built-in',
       typeBuiltin: 'Built-in',
       typeUrl: 'M3U URL',
       typeFile: 'Local File',
       typeCustom: 'Custom',
       delete: 'Delete',
       publicPacksTitle: 'Public IPTV Packs',
-      publicPacksSub: 'Load open, legal regional and international channel packs in one click',
+      publicPacksSub: 'Load open, legal regional and international channel packs directly into Built-in channels',
+      loadAllPacks: 'Load All to Built-in',
       loaded: 'Loaded',
       refresh: 'Refresh',
       refreshing: 'Refreshing...',
