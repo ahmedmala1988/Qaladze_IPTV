@@ -196,7 +196,7 @@ export function SmartTvHeader({
       {!isHome && (
         <nav
           aria-label="Mobile Navigation"
-          className="lg:hidden flex items-center gap-2 px-4 py-2 overflow-x-auto no-scrollbar bg-[#051238]/90 border-b border-white/10 text-xs font-medium"
+          className="lg:hidden flex items-center gap-2 px-4 py-2 overflow-x-auto no-scrollbar bg-[#051238]/95 backdrop-blur-md border-b border-white/10 text-xs font-medium shadow-md"
         >
           {(
             [

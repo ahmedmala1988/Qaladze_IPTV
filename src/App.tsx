@@ -806,31 +806,84 @@ export default function App() {
 
   const handleImportUrl = useCallback(
     async (name: string, url: string) => {
-      const res = await fetch(`/api/fetch-playlist?url=${encodeURIComponent(url)}`);
-      const contentType = res.headers.get('content-type') || '';
-
-      if (!res.ok) {
-        if (contentType.includes('application/json')) {
-          const errData = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errData.error || t.toasts.fetchFailed);
-        }
-        throw new Error(t.toasts.fetchFailed);
+      const trimmedUrl = url.trim();
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(trimmedUrl);
+      } catch {
+        throw new Error(t.toasts.invalidUrlContent);
       }
-
-      let content = '';
-      if (contentType.includes('application/json')) {
-        const data = (await res.json().catch(() => ({}))) as { content?: string; error?: string };
-        if (data.error) throw new Error(data.error);
-        content = data.content || '';
-      } else {
-        content = await res.text();
-      }
-
-      if (!content.trim() || (!content.includes('#EXTM3U') && !content.includes('http'))) {
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
         throw new Error(t.toasts.invalidUrlContent);
       }
 
-      handleImportM3uContent(name, content, 'url', url);
+      const isValidM3u = (text: string) => {
+        const sample = text.trim();
+        if (!sample) return false;
+        const head = sample.slice(0, 120).toLowerCase();
+        if (head.startsWith('<!doctype') || head.startsWith('<html')) return false;
+        return sample.includes('#EXTM3U') || sample.includes('#EXTINF') || sample.includes('http');
+      };
+
+      let content = '';
+      let lastError = t.toasts.fetchFailed;
+
+      // 1) Try server/serverless proxy first (handles non-CORS playlists)
+      try {
+        const res = await fetch(`/api/fetch-playlist?url=${encodeURIComponent(parsedUrl.toString())}`);
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+        if (res.ok && !contentType.includes('text/html')) {
+          if (contentType.includes('application/json')) {
+            const data = (await res.json().catch(() => ({}))) as {
+              content?: string;
+              error?: string;
+            };
+            if (data.content && isValidM3u(data.content)) {
+              content = data.content;
+            } else if (data.error) {
+              lastError = data.error;
+            }
+          } else {
+            const text = await res.text();
+            if (isValidM3u(text)) {
+              content = text;
+            }
+          }
+        } else if (!res.ok && contentType.includes('application/json')) {
+          const errData = (await res.json().catch(() => ({}))) as { error?: string };
+          if (errData.error) lastError = errData.error;
+        }
+      } catch {
+        // Ignore proxy failure and try direct fetch fallback below
+      }
+
+      // 2) Fallback: direct browser fetch (works on Vercel static hosts, mobile & CORS-enabled packs like iptv-org)
+      if (!content) {
+        try {
+          const directRes = await fetch(parsedUrl.toString(), {
+            headers: {
+              Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
+            },
+          });
+          if (directRes.ok) {
+            const directText = await directRes.text();
+            if (isValidM3u(directText)) {
+              content = directText;
+            } else {
+              lastError = t.toasts.invalidUrlContent;
+            }
+          }
+        } catch {
+          // Keep lastError
+        }
+      }
+
+      if (!content) {
+        throw new Error(lastError);
+      }
+
+      handleImportM3uContent(name, content, 'url', parsedUrl.toString());
     },
     [handleImportM3uContent, t.toasts.fetchFailed, t.toasts.invalidUrlContent]
   );

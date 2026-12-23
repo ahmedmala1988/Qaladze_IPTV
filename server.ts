@@ -85,6 +85,44 @@ async function validatePublicUrl(rawUrl: string): Promise<URL> {
   return parsed;
 }
 
+async function fetchPublicSafe(
+  initialUrl: string,
+  headers: Record<string, string>,
+  timeoutMs: number
+): Promise<{ response: globalThis.Response; finalUrl: string }> {
+  let currentUrl = initialUrl;
+  const maxRedirects = 5;
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const validated = await validatePublicUrl(currentUrl);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const upstream = await fetch(validated.toString(), {
+        signal: controller.signal,
+        headers,
+        redirect: 'manual',
+      });
+
+      if (upstream.status >= 300 && upstream.status < 400) {
+        const location = upstream.headers.get('location');
+        if (!location) {
+          throw new Error('ئاڕاستەکردنەوەی ناونیشان بەتاڵە.');
+        }
+        currentUrl = new URL(location, validated).toString();
+        continue;
+      }
+
+      return { response: upstream, finalUrl: validated.toString() };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  throw new Error('ژمارەی ئاڕاستەکردنەوەکان زۆرە.');
+}
+
 function rewriteM3u8Manifest(manifestText: string, baseUrl: string): string {
   const lines = manifestText.split(/\r?\n/);
   const base = new URL(baseUrl);
@@ -130,19 +168,14 @@ async function createServer() {
     }
 
     try {
-      const targetUrl = await validatePublicUrl(rawUrl);
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-
-      const upstream = await fetch(targetUrl.toString(), {
-        signal: controller.signal,
-        headers: {
+      const { response: upstream } = await fetchPublicSafe(
+        rawUrl,
+        {
           'User-Agent': 'Qaladze_IPTV/1.0',
           Accept: 'application/x-mpegURL, application/vnd.apple.mpegurl, text/plain, */*',
         },
-        redirect: 'follow',
-      });
-      clearTimeout(timeout);
+        15000
+      );
 
       if (!upstream.ok) {
         res.status(upstream.status).json({
@@ -185,19 +218,14 @@ async function createServer() {
     }
 
     try {
-      const targetUrl = await validatePublicUrl(rawUrl);
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 20000);
-
-      const upstream = await fetch(targetUrl.toString(), {
-        signal: controller.signal,
-        headers: {
+      const { response: upstream, finalUrl } = await fetchPublicSafe(
+        rawUrl,
+        {
           'User-Agent': 'Mozilla/5.0 (compatible; Qaladze_IPTV/1.0)',
           Accept: '*/*',
         },
-        redirect: 'follow',
-      });
-      clearTimeout(timeout);
+        20000
+      );
 
       if (!upstream.ok) {
         res.status(upstream.status).send(`Upstream error: ${upstream.status}`);
@@ -205,7 +233,6 @@ async function createServer() {
       }
 
       const contentType = upstream.headers.get('content-type') || '';
-      const finalUrl = upstream.url || targetUrl.toString();
       const isManifest =
         contentType.includes('mpegurl') ||
         finalUrl.toLowerCase().includes('.m3u8') ||
@@ -255,7 +282,7 @@ async function createServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('/{*splat}', (_req: Request, res: Response) => {
+    app.get('*', (_req: Request, res: Response) => {
       const indexHtml = path.join(distDir, 'index.html');
       if (fs.existsSync(indexHtml)) {
         res.sendFile(indexHtml);
