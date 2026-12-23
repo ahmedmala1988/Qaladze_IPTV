@@ -69,10 +69,11 @@ export function SmartTvHeader({
           className="inline-flex items-center gap-2.5 group whitespace-nowrap shrink-0 cursor-pointer"
           dir="ltr"
         >
-          <span className="relative w-10 h-10 rounded-xl bg-white text-[#07194b] flex items-center justify-center shadow-lg shadow-blue-950/60 group-hover:scale-105 transition-transform">
-            <Tv className="w-5 h-5 stroke-[2.5]" />
-            <Play className="w-2.5 h-2.5 fill-[#07194b] text-[#07194b] absolute top-[15px]" />
-          </span>
+          <img
+            src="/assets/aistudio/IMG_6083_ccf3a74d.png"
+            alt="Qaladze_IPTV"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shadow-lg shadow-blue-950/70 ring-1 ring-white/20 group-hover:scale-105 transition-transform"
+          />
           <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow">
             Qaladze<span className="text-sky-300">_IPTV</span>
           </span>

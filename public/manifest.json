@@ -8,5 +8,19 @@
   "background_color": "#03091E",
   "theme_color": "#071A4D",
   "lang": "ckb",
-  "dir": "rtl"
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/assets/aistudio/IMG_6083_ccf3a74d.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/aistudio/IMG_6083_ccf3a74d.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
