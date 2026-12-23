@@ -14,12 +14,25 @@ const PWA_MANIFEST = {
   start_url: '/',
   scope: '/',
   display: 'standalone' as const,
+  display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'] as (
+    | 'window-controls-overlay'
+    | 'standalone'
+    | 'minimal-ui'
+  )[],
   orientation: 'any' as const,
   background_color: '#03091E',
   theme_color: '#071A4D',
   lang: 'ckb',
   dir: 'rtl' as const,
   categories: ['entertainment', 'video'],
+  prefer_related_applications: false,
+  handle_links: 'preferred' as const,
+  launch_handler: {
+    client_mode: 'focus-existing' as const,
+  },
+  edge_side_panel: {
+    preferred_width: 480,
+  },
   icons: [
     {
       src: '/pwa-192x192.png',
@@ -56,6 +69,29 @@ const PWA_MANIFEST = {
       label: 'Qaladze_IPTV Mobile Player & Categories',
     },
   ],
+  shortcuts: [
+    {
+      name: 'Live TV',
+      short_name: 'Live TV',
+      description: 'Watch live Kurdish and international TV channels',
+      url: '/?view=live',
+      icons: [{src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+    },
+    {
+      name: 'Movies',
+      short_name: 'Movies',
+      description: 'Browse and stream HD/4K movies',
+      url: '/?view=movies',
+      icons: [{src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+    },
+    {
+      name: 'Favorites',
+      short_name: 'Favorites',
+      description: 'Open your saved favorite channels and titles',
+      url: '/?view=favorites',
+      icons: [{src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+    },
+  ],
 };
 
 export default defineConfig(() => {
@@ -65,16 +101,9 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: 'inline',
         manifestFilename: 'manifest.json',
-        includeAssets: [
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'apple-touch-icon.png',
-          'screenshots/tv-wide.png',
-          'screenshots/mobile-narrow.png',
-          'assets/aistudio/IMG_6083_ccf3a74d.png',
-        ],
+        includeAssets: [],
         manifest: PWA_MANIFEST,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],

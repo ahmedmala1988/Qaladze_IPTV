@@ -122,7 +122,26 @@ function readJsonWithFallback<T>(primaryKey: string, legacyKey: string, fallback
 }
 
 export default function App() {
-  const [view, setView] = useState<AppView>('home');
+  const [view, setView] = useState<AppView>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('view');
+      const allowed: AppView[] = [
+        'home',
+        'live',
+        'movies',
+        'series',
+        'playlists',
+        'settings',
+        'favorites',
+      ];
+      if (param && allowed.includes(param as AppView)) {
+        return param as AppView;
+      }
+    } catch {
+      // ignore
+    }
+    return 'home';
+  });
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
