@@ -34,6 +34,7 @@ export function ChannelAvatar({ name, logo, size = 'md' }: ChannelAvatarProps) {
           alt={name}
           referrerPolicy="no-referrer"
           loading="lazy"
+          decoding="async"
           onError={() => setHasError(true)}
           className="w-full h-full object-contain"
         />

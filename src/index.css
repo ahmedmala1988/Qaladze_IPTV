@@ -147,6 +147,12 @@
   animation: wave-drift 22s ease-in-out infinite;
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .tv-wave-animate {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-wave-animate {
     animation: none;

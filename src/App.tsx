@@ -303,8 +303,11 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  // Persist state in localStorage
+  const hasMountedRef = useRef(false);
+
+  // Persist state in localStorage (skip redundant initial mount serialization)
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.playlists, JSON.stringify(customPlaylists));
     } catch {
@@ -313,6 +316,7 @@ export default function App() {
   }, [customPlaylists]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.importedChannels, JSON.stringify(importedChannels));
     } catch {
@@ -321,6 +325,7 @@ export default function App() {
   }, [importedChannels]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.importedMovies, JSON.stringify(importedMovies));
     } catch {
@@ -329,6 +334,7 @@ export default function App() {
   }, [importedMovies]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoriteIds));
     } catch {
@@ -337,6 +343,7 @@ export default function App() {
   }, [favoriteIds]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.favoriteChannels, JSON.stringify(savedFavoriteChannels));
     } catch {
@@ -345,6 +352,7 @@ export default function App() {
   }, [savedFavoriteChannels]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.vodFavorites, JSON.stringify(vodFavoriteIds));
     } catch {
@@ -353,24 +361,29 @@ export default function App() {
   }, [vodFavoriteIds]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     if (activeChannelId) {
       localStorage.setItem(STORAGE_KEYS.activeChannelId, activeChannelId);
     }
   }, [activeChannelId]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     localStorage.setItem(STORAGE_KEYS.useProxy, JSON.stringify(useProxy));
   }, [useProxy]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     localStorage.setItem(STORAGE_KEYS.qualityPreset, JSON.stringify(qualityPreset));
   }, [qualityPreset]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
   }, [settings]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.channelOverrides, JSON.stringify(channelOverrides));
     } catch {
@@ -379,6 +392,7 @@ export default function App() {
   }, [channelOverrides]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEYS.channelOrder, JSON.stringify(channelOrder));
     } catch {
@@ -386,27 +400,40 @@ export default function App() {
     }
   }, [channelOrder]);
 
+  useEffect(() => {
+    hasMountedRef.current = true;
+  }, []);
+
   const rawAllChannels = useMemo(
     () => [...DEFAULT_CHANNELS, ...importedChannels],
     [importedChannels]
   );
 
+  const hasOverrides = useMemo(
+    () => Object.keys(channelOverrides).length > 0,
+    [channelOverrides]
+  );
+
   // Apply custom edits (name, category, number, locked, hidden) & custom order
   const managedChannels = useMemo(() => {
-    const withOverrides = rawAllChannels.map((ch) => {
-      const ov = channelOverrides[ch.id];
-      if (!ov) return ch;
-      const isEdited = Boolean(ov.name || ov.group || ov.number !== undefined);
-      return {
-        ...ch,
-        name: ov.name ?? ch.name,
-        group: ov.group ?? ch.group,
-        number: ov.number ?? ch.number,
-        locked: Boolean(ov.locked),
-        hidden: Boolean(ov.hidden),
-        isEdited,
-      };
-    });
+    if (!hasOverrides && channelOrder.length === 0) return rawAllChannels;
+
+    const withOverrides = hasOverrides
+      ? rawAllChannels.map((ch) => {
+          const ov = channelOverrides[ch.id];
+          if (!ov) return ch;
+          const isEdited = Boolean(ov.name || ov.group || ov.number !== undefined);
+          return {
+            ...ch,
+            name: ov.name ?? ch.name,
+            group: ov.group ?? ch.group,
+            number: ov.number ?? ch.number,
+            locked: Boolean(ov.locked),
+            hidden: Boolean(ov.hidden),
+            isEdited,
+          };
+        })
+      : rawAllChannels;
 
     if (channelOrder.length === 0) return withOverrides;
 
@@ -421,11 +448,11 @@ export default function App() {
       if (ib !== undefined) return 1;
       return 0;
     });
-  }, [rawAllChannels, channelOverrides, channelOrder]);
+  }, [rawAllChannels, hasOverrides, channelOverrides, channelOrder]);
 
   const allChannels = useMemo(
-    () => managedChannels.filter((ch) => !ch.hidden),
-    [managedChannels]
+    () => (hasOverrides ? managedChannels.filter((ch) => !ch.hidden) : managedChannels),
+    [managedChannels, hasOverrides]
   );
 
   const allMovies = useMemo(
@@ -434,7 +461,15 @@ export default function App() {
   );
 
   const playlists = useMemo(() => {
-    const builtinCount = allChannels.filter((ch) => ch.playlistId === 'builtin').length;
+    let builtinCount = 0;
+    const sourceCounts = new Map<string, number>();
+    for (let i = 0; i < allChannels.length; i++) {
+      const ch = allChannels[i];
+      if (ch.playlistId === 'builtin') builtinCount++;
+      if (ch.sourceId) {
+        sourceCounts.set(ch.sourceId, (sourceCounts.get(ch.sourceId) ?? 0) + 1);
+      }
+    }
     return [
       {
         ...BUILTIN_PLAYLIST,
@@ -444,7 +479,7 @@ export default function App() {
       },
       ...customPlaylists.map((pl) => ({
         ...pl,
-        channelCount: allChannels.filter((ch) => ch.sourceId === pl.id).length,
+        channelCount: sourceCounts.get(pl.id) ?? 0,
       })),
     ];
   }, [allChannels, allMovies.length, customPlaylists, t.playlists.builtinPlaylistName]);
@@ -498,6 +533,7 @@ export default function App() {
   );
 
   const favoriteChannels = useMemo(() => {
+    if (favoriteIds.length === 0) return [];
     const byId = new Map<string, Channel>();
     allChannels.forEach((ch) => byId.set(ch.id, ch));
     savedFavoriteChannels.forEach((ch) => {
@@ -521,8 +557,13 @@ export default function App() {
   const totalFavoriteCount = favoriteChannels.length + favoriteMovies.length + favoriteSeries.length;
 
   const quickStripChannels = useMemo(() => {
-    const kurdish = allChannels.filter((ch) => ch.language === 'کوردی');
-    return (kurdish.length > 0 ? kurdish : allChannels).slice(0, 12);
+    const kurdish: Channel[] = [];
+    for (let i = 0; i < allChannels.length && kurdish.length < 12; i++) {
+      if (allChannels[i].language === 'کوردی') {
+        kurdish.push(allChannels[i]);
+      }
+    }
+    return kurdish.length > 0 ? kurdish : allChannels.slice(0, 12);
   }, [allChannels]);
 
   const parentalPin = settings.parentalPin && /^\d{4}$/.test(settings.parentalPin)
@@ -1152,9 +1193,12 @@ export default function App() {
     [activeVodMedia]
   );
 
-  // Register Service Worker background sync & handle incoming PWA file/protocol/share launches
+  // Register Service Worker background sync lazily after startup paint
   useEffect(() => {
-    void registerBackgroundSyncCapabilities();
+    const timer = window.setTimeout(() => {
+      void registerBackgroundSyncCapabilities();
+    }, 1500);
+    return () => window.clearTimeout(timer);
   }, [customPlaylists.length]);
 
   useEffect(() => {

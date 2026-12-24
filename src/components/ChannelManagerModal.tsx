@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -107,6 +107,10 @@ export function ChannelManagerModal({
 
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState<number>(60);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const deferredSearch = useDeferredValue(search);
 
   const categoryList = useMemo(() => {
     const set = new Set<string>(CATEGORY_SUGGESTIONS);
@@ -133,7 +137,7 @@ export function ChannelManagerModal({
   }, [channels, favorites, overrides]);
 
   const filteredChannels = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return channels.filter((ch) => {
       if (activeTab === 'locked' && !ch.locked) return false;
       if (activeTab === 'hidden' && !ch.hidden) return false;
@@ -159,7 +163,30 @@ export function ChannelManagerModal({
       }
       return true;
     });
-  }, [channels, activeTab, favorites, overrides, categoryFilter, search]);
+  }, [channels, activeTab, favorites, overrides, categoryFilter, deferredSearch]);
+
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [activeTab, categoryFilter, deferredSearch, isOpen]);
+
+  const hasMoreChannels = filteredChannels.length > visibleLimit;
+
+  useEffect(() => {
+    if (!isOpen || !hasMoreChannels) return;
+    const root = listRef.current;
+    const sentinel = loadMoreRef.current;
+    if (!root || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleLimit((prev) => Math.min(prev + 60, filteredChannels.length));
+        }
+      },
+      { root, rootMargin: '200px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isOpen, hasMoreChannels, filteredChannels.length, visibleLimit]);
 
   if (!isOpen) return null;
 
@@ -464,14 +491,14 @@ export function ChannelManagerModal({
         </div>
 
         {/* Channel Rows */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06] px-2 sm:px-3 py-1">
+        <div ref={listRef} className="flex-1 overflow-y-auto divide-y divide-white/[0.06] px-2 sm:px-3 py-1">
           {filteredChannels.length === 0 ? (
             <div className="py-16 text-center space-y-1.5">
               <p className="text-sm font-bold text-white">{cm.emptyTitle}</p>
               <p className="text-xs text-blue-200/60">{cm.emptySubtitle}</p>
             </div>
           ) : (
-            filteredChannels.map((ch, idx) => {
+            filteredChannels.slice(0, visibleLimit).map((ch, idx) => {
               const isEditing = editingId === ch.id;
               const isFav = favorites.has(ch.id);
               const override = overrides[ch.id];
@@ -755,6 +782,17 @@ export function ChannelManagerModal({
                 </div>
               );
             })
+          )}
+          {hasMoreChannels && (
+            <div ref={loadMoreRef} className="py-3 text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((prev) => Math.min(prev + 60, filteredChannels.length))}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 cursor-pointer font-mono-nums"
+              >
+                +{Math.min(60, filteredChannels.length - visibleLimit)} ({visibleLimit}/{filteredChannels.length})
+              </button>
+            </div>
           )}
         </div>
       </div>

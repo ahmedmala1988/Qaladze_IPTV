@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -133,6 +133,9 @@ export function ChannelSidebar({
   const [groupByCategory, setGroupByCategory] = useState(true);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
+  const [visibleLimit, setVisibleLimit] = useState<number>(60);
+  const listScrollRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(RECENT_SEARCHES_KEY);
@@ -150,11 +153,23 @@ export function ChannelSidebar({
     selectedPlaylistId !== 'all' && selectedPlaylistId !== 'builtin';
 
   const trimmedQuery = searchQuery.trim();
-  const hasSearchQuery = trimmedQuery.length > 0;
+  const deferredQuery = useDeferredValue(trimmedQuery);
+  const hasSearchQuery = deferredQuery.length > 0;
 
   useEffect(() => {
     setHighlightedIndex(0);
-  }, [trimmedQuery, selectedCategory, selectedLanguage, searchField, onlyFhd, onlyFavoritesFilter]);
+    setVisibleLimit(60);
+  }, [
+    deferredQuery,
+    selectedPlaylistId,
+    selectedCategory,
+    selectedLanguage,
+    searchField,
+    sortMode,
+    groupByCategory,
+    onlyFhd,
+    onlyFavoritesFilter,
+  ]);
 
   // 1) Category + Language + Quality/Favorites filtering
   const facetFilteredChannels = useMemo(() => {
@@ -200,7 +215,7 @@ export function ChannelSidebar({
 
     const scored: { channel: Channel; match: ChannelMatchResult }[] = [];
     for (const ch of facetFilteredChannels) {
-      const res = scoreChannelMatch(ch, trimmedQuery, {
+      const res = scoreChannelMatch(ch, deferredQuery, {
         field: searchField,
         uiLanguage: language,
       });
@@ -219,7 +234,7 @@ export function ChannelSidebar({
       sortedChannels: scored.map((item) => item.channel),
       matchMeta: metaMap,
     };
-  }, [facetFilteredChannels, hasSearchQuery, language, searchField, sortMode, trimmedQuery]);
+  }, [facetFilteredChannels, hasSearchQuery, language, searchField, sortMode, deferredQuery]);
 
   // Count how many channels match in ALL categories when user searches inside a single category
   const allCategoriesSearchCount = useMemo(() => {
@@ -229,7 +244,7 @@ export function ChannelSidebar({
       if (selectedLanguage !== 'هەموو' && ch.language !== selectedLanguage) continue;
       if (onlyFhd && !ch.isFullQualityHint) continue;
       if (onlyFavoritesFilter && !favorites.has(ch.id)) continue;
-      if (scoreChannelMatch(ch, trimmedQuery, { field: searchField, uiLanguage: language })) {
+      if (scoreChannelMatch(ch, deferredQuery, { field: searchField, uiLanguage: language })) {
         count++;
       }
     }
@@ -244,7 +259,7 @@ export function ChannelSidebar({
     searchField,
     selectedCategory,
     selectedLanguage,
-    trimmedQuery,
+    deferredQuery,
   ]);
 
   const groupedSections = useMemo(() => {
@@ -271,6 +286,48 @@ export function ChannelSidebar({
 
     return keys.map((name) => ({ name, items: map.get(name) || [] }));
   }, [groupByCategory, hasSearchQuery, selectedCategory, sortedChannels]);
+
+  const hasMoreChannels = sortedChannels.length > visibleLimit;
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const root = listScrollRef.current;
+    if (!sentinel || !root || !hasMoreChannels) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length));
+        }
+      },
+      { root, rootMargin: '240px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreChannels, sortedChannels.length, visibleLimit]);
+
+  const visibleGroupedSections = useMemo(() => {
+    if (!groupedSections) return null;
+    let remaining = visibleLimit;
+    const sliced: { name: string; items: Channel[]; totalCount: number }[] = [];
+    for (const section of groupedSections) {
+      if (remaining <= 0) break;
+      const take = collapsedGroups[section.name]
+        ? []
+        : section.items.slice(0, remaining);
+      remaining -= take.length;
+      sliced.push({
+        name: section.name,
+        items: take,
+        totalCount: section.items.length,
+      });
+    }
+    return sliced;
+  }, [groupedSections, visibleLimit, collapsedGroups]);
+
+  const visibleFlatChannels = useMemo(
+    () => (groupedSections ? [] : sortedChannels.slice(0, visibleLimit)),
+    [groupedSections, sortedChannels, visibleLimit]
+  );
 
   const toggleGroupCollapse = (name: string) => {
     setCollapsedGroups((prev) => ({ ...prev, [name]: !prev[name] }));
@@ -336,12 +393,10 @@ export function ChannelSidebar({
       <div
         key={channel.id}
         onMouseEnter={() => {
-          onPrefetchChannel?.(channel);
           if (hasSearchQuery && typeof flatIdx === 'number') {
             setHighlightedIndex(flatIdx);
           }
         }}
-        onFocus={() => onPrefetchChannel?.(channel)}
         className={`flex items-center gap-2.5 px-3 py-2 transition-colors ${
           isActive
             ? 'bg-gradient-to-l from-sky-500/25 via-blue-600/15 to-transparent'
@@ -354,6 +409,7 @@ export function ChannelSidebar({
           type="button"
           onClick={() => {
             if (trimmedQuery) saveRecentSearch(trimmedQuery);
+            onPrefetchChannel?.(channel);
             onSelectChannel(channel);
           }}
           className="flex-1 min-w-0 flex items-center gap-2.5 text-start cursor-pointer"
@@ -376,7 +432,7 @@ export function ChannelSidebar({
                 }`}
               >
                 {hasSearchQuery ? (
-                  <HighlightedText text={channel.name} query={trimmedQuery} />
+                  <HighlightedText text={channel.name} query={deferredQuery} />
                 ) : (
                   channel.name
                 )}
@@ -727,8 +783,8 @@ export function ChannelSidebar({
         </div>
       </div>
 
-      {/* Channel List — Grouped by Category or Flat */}
-      <div className="flex-1 overflow-y-auto overscroll-contain">
+      {/* Channel List — Progressive Windowed Rendering */}
+      <div ref={listScrollRef} className="flex-1 overflow-y-auto overscroll-contain">
         {sortedChannels.length === 0 ? (
           <div className="p-8 text-center space-y-2.5">
             <p className="text-sm font-semibold text-white">
@@ -762,16 +818,16 @@ export function ChannelSidebar({
               )}
             </div>
           </div>
-        ) : groupedSections ? (
+        ) : visibleGroupedSections ? (
           <div>
-            {groupedSections.map((section) => {
+            {visibleGroupedSections.map((section) => {
               const isCollapsed = Boolean(collapsedGroups[section.name]);
               return (
                 <div key={section.name} className="border-b border-white/10">
                   <button
                     type="button"
                     onClick={() => toggleGroupCollapse(section.name)}
-                    className="w-full px-3.5 py-2.5 bg-[#06143a]/70 hover:bg-[#081d52]/80 flex items-center justify-between text-xs font-bold text-sky-200 transition-colors cursor-pointer sticky top-0 z-10 backdrop-blur-md"
+                    className="w-full px-3.5 py-2.5 bg-[#06143a]/95 hover:bg-[#081d52] flex items-center justify-between text-xs font-bold text-sky-200 transition-colors cursor-pointer sticky top-0 z-10"
                   >
                     <span className="inline-flex items-center gap-2">
                       {isCollapsed ? (
@@ -782,7 +838,7 @@ export function ChannelSidebar({
                       {translateCategory(section.name, language)}
                     </span>
                     <span className="font-mono-nums text-[11px] text-sky-300/80">
-                      {section.items.length}
+                      {section.totalCount}
                     </span>
                   </button>
                   {!isCollapsed && (
@@ -793,10 +849,32 @@ export function ChannelSidebar({
                 </div>
               );
             })}
+            {hasMoreChannels && (
+              <div ref={loadMoreRef} className="p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length))}
+                  className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 cursor-pointer font-mono-nums"
+                >
+                  +{Math.min(80, sortedChannels.length - visibleLimit)} ({visibleLimit}/{sortedChannels.length})
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-white/[0.06]">
-            {sortedChannels.map((ch, idx) => renderChannelRow(ch, idx))}
+            {visibleFlatChannels.map((ch, idx) => renderChannelRow(ch, idx))}
+            {hasMoreChannels && (
+              <div ref={loadMoreRef} className="p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length))}
+                  className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 cursor-pointer font-mono-nums"
+                >
+                  +{Math.min(80, sortedChannels.length - visibleLimit)} ({visibleLimit}/{sortedChannels.length})
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

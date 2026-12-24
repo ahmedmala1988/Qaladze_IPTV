@@ -40,6 +40,8 @@ const prefetchedUrls = new Set<string>();
 
 export function prefetchStreamManifest(url: string) {
   if (!url || prefetchedUrls.has(url)) return;
+  if (prefetchedUrls.size >= 60) prefetchedUrls.clear();
+  if (proxyRequiredCache.size >= 300) proxyRequiredCache.clear();
   prefetchedUrls.add(url);
   const target = proxyRequiredCache.has(url)
     ? `/api/proxy-stream?url=${encodeURIComponent(url)}`

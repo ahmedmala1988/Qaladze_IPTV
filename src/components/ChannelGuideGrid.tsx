@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, Play, Search, Star, Trash2 } from 'lucide-react';
 import type { AppLanguage, Channel } from '../types/iptv';
 import { getDict, translateCategory, translateChannelLang } from '../i18n/translations';
@@ -39,7 +39,12 @@ export function ChannelGuideGrid({
   const [query, setQuery] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('هەموو');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState(48);
   const t = getDict(language);
+
+  useEffect(() => {
+    setVisibleLimit(48);
+  }, [query, selectedGroup]);
 
   const groups = useMemo(() => {
     const unique = new Set<string>();
@@ -167,8 +172,9 @@ export function ChannelGuideGrid({
           )}
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-          {filtered.map((channel) => {
+          {filtered.slice(0, visibleLimit).map((channel) => {
             const isActive = channel.id === activeChannelId;
             const isFav = favorites.has(channel.id);
 
@@ -250,6 +256,18 @@ export function ChannelGuideGrid({
             );
           })}
         </div>
+        {filtered.length > visibleLimit && (
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((prev) => prev + 48)}
+              className="h-10 px-6 rounded-xl tv-glass hover:bg-white/10 text-xs font-semibold text-blue-100 cursor-pointer font-mono-nums"
+            >
+              +{Math.min(48, filtered.length - visibleLimit)} ({visibleLimit}/{filtered.length})
+            </button>
+          </div>
+        )}
+        </>
       )}
     </section>
   );

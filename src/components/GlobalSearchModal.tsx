@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Clapperboard, Film, History, Search, Sparkles, Tv, X } from 'lucide-react';
 import type { AppLanguage, Channel, MovieItem, SeriesItem } from '../types/iptv';
 import { getDict, translateCategory, translateChannelLang } from '../i18n/translations';
@@ -110,59 +110,98 @@ export function GlobalSearchModal({
     });
   };
 
+  const deferredQuery = useDeferredValue(query);
+
   const results = useMemo(() => {
-    const q = query.trim();
+    if (!isOpen) {
+      return { matchedChannels: [], matchedMovies: [], matchedSeries: [] };
+    }
 
-    const matchedChannels =
-      scope === 'all' || scope === 'live'
-        ? channels
-            .filter((c) => !onlyFhd || c.isFullQualityHint)
-            .map((c) => ({
-              item: c,
-              match: scoreChannelMatch(c, q, { field: channelField, uiLanguage: language }),
-            }))
-            .filter((entry): entry is { item: Channel; match: NonNullable<typeof entry.match> } => Boolean(entry.match))
-            .sort((a, b) => b.match.score - a.match.score || a.item.number - b.item.number)
-            .slice(0, scope === 'live' ? 30 : 10)
-            .map((entry) => entry.item)
-        : [];
+    const q = deferredQuery.trim();
+    const channelLimit = scope === 'live' ? 30 : 10;
+    const movieLimit = scope === 'movies' ? 24 : 6;
+    const seriesLimit = scope === 'series' ? 24 : 6;
 
-    const matchedMovies =
-      scope === 'all' || scope === 'movies'
-        ? movies
-            .filter((m) => !onlyFhd || /4k|fhd|1080/i.test(m.quality))
-            .map((m) => ({
-              item: m,
-              score: scoreTextMatch(
-                [m.title, m.subtitle, m.genre, m.language, m.country, m.quality, m.year],
-                q
-              ),
-            }))
-            .filter((entry): entry is { item: MovieItem; score: number } => entry.score !== null)
-            .sort((a, b) => b.score - a.score)
-            .slice(0, scope === 'movies' ? 24 : 6)
-            .map((entry) => entry.item)
-        : [];
+    let matchedChannels: Channel[] = [];
+    if (scope === 'all' || scope === 'live') {
+      if (!q) {
+        for (let i = 0; i < channels.length && matchedChannels.length < channelLimit; i++) {
+          const ch = channels[i];
+          if (!onlyFhd || ch.isFullQualityHint) {
+            matchedChannels.push(ch);
+          }
+        }
+      } else {
+        matchedChannels = channels
+          .filter((c) => !onlyFhd || c.isFullQualityHint)
+          .map((c) => ({
+            item: c,
+            match: scoreChannelMatch(c, q, { field: channelField, uiLanguage: language }),
+          }))
+          .filter(
+            (entry): entry is { item: Channel; match: NonNullable<typeof entry.match> } =>
+              Boolean(entry.match)
+          )
+          .sort((a, b) => b.match.score - a.match.score || a.item.number - b.item.number)
+          .slice(0, channelLimit)
+          .map((entry) => entry.item);
+      }
+    }
 
-    const matchedSeries =
-      scope === 'all' || scope === 'series'
-        ? series
-            .filter((s) => !onlyFhd || /4k|fhd|1080/i.test(s.quality))
-            .map((s) => ({
-              item: s,
-              score: scoreTextMatch(
-                [s.title, s.subtitle, s.genre, s.language, s.country, s.quality, s.year],
-                q
-              ),
-            }))
-            .filter((entry): entry is { item: SeriesItem; score: number } => entry.score !== null)
-            .sort((a, b) => b.score - a.score)
-            .slice(0, scope === 'series' ? 24 : 6)
-            .map((entry) => entry.item)
-        : [];
+    let matchedMovies: MovieItem[] = [];
+    if (scope === 'all' || scope === 'movies') {
+      if (!q) {
+        for (let i = 0; i < movies.length && matchedMovies.length < movieLimit; i++) {
+          const mov = movies[i];
+          if (!onlyFhd || /4k|fhd|1080/i.test(mov.quality)) {
+            matchedMovies.push(mov);
+          }
+        }
+      } else {
+        matchedMovies = movies
+          .filter((m) => !onlyFhd || /4k|fhd|1080/i.test(m.quality))
+          .map((m) => ({
+            item: m,
+            score: scoreTextMatch(
+              [m.title, m.subtitle, m.genre, m.language, m.country, m.quality, m.year],
+              q
+            ),
+          }))
+          .filter((entry): entry is { item: MovieItem; score: number } => entry.score !== null)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, movieLimit)
+          .map((entry) => entry.item);
+      }
+    }
+
+    let matchedSeries: SeriesItem[] = [];
+    if (scope === 'all' || scope === 'series') {
+      if (!q) {
+        for (let i = 0; i < series.length && matchedSeries.length < seriesLimit; i++) {
+          const ser = series[i];
+          if (!onlyFhd || /4k|fhd|1080/i.test(ser.quality)) {
+            matchedSeries.push(ser);
+          }
+        }
+      } else {
+        matchedSeries = series
+          .filter((s) => !onlyFhd || /4k|fhd|1080/i.test(s.quality))
+          .map((s) => ({
+            item: s,
+            score: scoreTextMatch(
+              [s.title, s.subtitle, s.genre, s.language, s.country, s.quality, s.year],
+              q
+            ),
+          }))
+          .filter((entry): entry is { item: SeriesItem; score: number } => entry.score !== null)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, seriesLimit)
+          .map((entry) => entry.item);
+      }
+    }
 
     return { matchedChannels, matchedMovies, matchedSeries };
-  }, [query, scope, channelField, onlyFhd, channels, movies, series, language]);
+  }, [isOpen, deferredQuery, scope, channelField, onlyFhd, channels, movies, series, language]);
 
   if (!isOpen) return null;
 

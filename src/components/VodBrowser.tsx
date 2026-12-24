@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Clapperboard, Film, Play, Search, Star, X } from 'lucide-react';
 import type { AppLanguage, MovieItem, SeriesEpisode, SeriesItem } from '../types/iptv';
 import { getDict } from '../i18n/translations';
@@ -26,7 +26,12 @@ export function MoviesView({
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('هەموو');
   const [qualityFilter, setQualityFilter] = useState('هەموو');
+  const [visibleLimit, setVisibleLimit] = useState(50);
   const t = getDict(language);
+
+  useEffect(() => {
+    setVisibleLimit(50);
+  }, [query, genre, qualityFilter]);
 
   const genres = useMemo(() => {
     const set = new Set<string>();
@@ -109,7 +114,7 @@ export function MoviesView({
 
       {/* Poster grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
-        {filtered.map((movie) => (
+        {filtered.slice(0, visibleLimit).map((movie) => (
           <VodPosterCard
             key={movie.id}
             title={movie.title}
@@ -127,6 +132,17 @@ export function MoviesView({
           />
         ))}
       </div>
+      {filtered.length > visibleLimit && (
+        <div className="pt-2 text-center">
+          <button
+            type="button"
+            onClick={() => setVisibleLimit((prev) => prev + 50)}
+            className="h-10 px-6 rounded-xl tv-glass hover:bg-white/10 text-xs font-semibold text-violet-200 cursor-pointer font-mono-nums"
+          >
+            +{Math.min(50, filtered.length - visibleLimit)} ({visibleLimit}/{filtered.length})
+          </button>
+        </div>
+      )}
 
       {/* Movie Detail Modal */}
       {selectedMovie && (

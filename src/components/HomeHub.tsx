@@ -41,11 +41,20 @@ export function HomeHub({
   const t = getDict(language);
   const isRtl = t.dir === 'rtl';
 
-  const recentMovies =
-    movies.filter((m) => m.recentlyAdded).length > 0
-      ? movies.filter((m) => m.recentlyAdded)
-      : movies;
-  const kurdishChannels = channels.filter((c) => c.language === 'کوردی').slice(0, 8);
+  const recentMovies: MovieItem[] = [];
+  for (let i = 0; i < movies.length && recentMovies.length < 20; i++) {
+    if (movies[i].recentlyAdded) recentMovies.push(movies[i]);
+  }
+  if (recentMovies.length === 0) {
+    recentMovies.push(...movies.slice(0, 20));
+  }
+
+  const kurdishChannels: Channel[] = [];
+  for (let i = 0; i < channels.length && kurdishChannels.length < 8; i++) {
+    if (channels[i].language === 'کوردی') {
+      kurdishChannels.push(channels[i]);
+    }
+  }
 
   const scrollStrip = (ref: React.RefObject<HTMLDivElement | null>, dir: 'prev' | 'next') => {
     const el = ref.current;

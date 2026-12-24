@@ -183,6 +183,77 @@ function matchFuzzyWord(token: string, targetNorm: string): boolean {
   return false;
 }
 
+interface CachedChannelSearchMeta {
+  nameNorm: string;
+  numStr: string;
+  numPadded: string;
+  categoryVariants: string[];
+  originVariants: string[];
+  qualityText: string;
+}
+
+const channelMetaCache = new WeakMap<Channel, CachedChannelSearchMeta>();
+const categoryVariantsCache = new Map<string, string[]>();
+const originVariantsCache = new Map<string, string[]>();
+
+function getCategoryVariants(group: string): string[] {
+  const key = group || '';
+  const cached = categoryVariantsCache.get(key);
+  if (cached) return cached;
+  const variants = Array.from(
+    new Set(
+      [
+        key,
+        translateCategory(key, 'ckb'),
+        translateCategory(key, 'ar'),
+        translateCategory(key, 'en'),
+      ]
+        .map(normalizeSearchText)
+        .filter(Boolean)
+    )
+  );
+  categoryVariantsCache.set(key, variants);
+  return variants;
+}
+
+function getOriginVariants(country?: string, language?: string): string[] {
+  const cacheKey = `${country ?? ''}\0${language ?? ''}`;
+  const cached = originVariantsCache.get(cacheKey);
+  if (cached) return cached;
+  const variants = Array.from(
+    new Set(
+      [
+        country ?? '',
+        language ?? '',
+        language ? translateChannelLang(language, 'ckb') : '',
+        language ? translateChannelLang(language, 'ar') : '',
+        language ? translateChannelLang(language, 'en') : '',
+      ]
+        .map(normalizeSearchText)
+        .filter(Boolean)
+    )
+  );
+  originVariantsCache.set(cacheKey, variants);
+  return variants;
+}
+
+function getChannelSearchMeta(channel: Channel): CachedChannelSearchMeta {
+  const cached = channelMetaCache.get(channel);
+  if (cached) return cached;
+
+  const numStr = String(channel.number);
+  const meta: CachedChannelSearchMeta = {
+    nameNorm: normalizeSearchText(channel.name),
+    numStr,
+    numPadded: numStr.padStart(3, '0'),
+    categoryVariants: getCategoryVariants(channel.group),
+    originVariants: getOriginVariants(channel.country, channel.language),
+    qualityText: channel.isFullQualityHint ? 'fhd full hd 1080p' : 'hd live',
+  };
+  channelMetaCache.set(channel, meta);
+  return meta;
+}
+
 export function scoreChannelMatch(
   channel: Channel,
   query: string,
@@ -202,30 +273,8 @@ export function scoreChannelMatch(
     return { score: 1, matchedFields: [] };
   }
 
-  const nameNorm = normalizeSearchText(channel.name);
-  const numStr = String(channel.number);
-  const numPadded = numStr.padStart(3, '0');
-
-  const categoryVariants = [
-    channel.group,
-    translateCategory(channel.group, 'ckb'),
-    translateCategory(channel.group, 'ar'),
-    translateCategory(channel.group, 'en'),
-  ]
-    .map(normalizeSearchText)
-    .filter(Boolean);
-
-  const originVariants = [
-    channel.country ?? '',
-    channel.language ?? '',
-    channel.language ? translateChannelLang(channel.language, 'ckb') : '',
-    channel.language ? translateChannelLang(channel.language, 'ar') : '',
-    channel.language ? translateChannelLang(channel.language, 'en') : '',
-  ]
-    .map(normalizeSearchText)
-    .filter(Boolean);
-
-  const qualityText = channel.isFullQualityHint ? 'fhd full hd 1080p' : 'hd live';
+  const { nameNorm, numStr, numPadded, categoryVariants, originVariants, qualityText } =
+    getChannelSearchMeta(channel);
 
   let totalScore = 0;
   const matchedSet = new Set<'name' | 'number' | 'category' | 'origin' | 'quality'>();
