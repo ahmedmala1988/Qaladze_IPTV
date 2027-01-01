@@ -115,7 +115,48 @@ if (
 ) {
   window.addEventListener('load', function () {
     try {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+      var hadController = Boolean(navigator.serviceWorker.controller);
+      var refreshing = false;
+
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      var activateWaiting = function (reg: ServiceWorkerRegistration) {
+        if (reg.waiting) {
+          try {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          } catch {
+            // ignore
+          }
+        }
+      };
+
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then(function (reg) {
+          activateWaiting(reg);
+          if (typeof reg.update === 'function') {
+            reg.update().catch(function () {});
+          }
+          reg.addEventListener('updatefound', function () {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', function () {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                activateWaiting(reg);
+              }
+            });
+          });
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible' && typeof reg.update === 'function') {
+              reg.update().catch(function () {});
+            }
+          });
+        })
+        .catch(function () {});
     } catch {
       // ignore unsupported SW environments
     }
