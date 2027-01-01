@@ -225,6 +225,17 @@ export interface TranslationDict {
     tvHintSelect: string;
     tvHintChannel: string;
     tvHintBack: string;
+    tvChannelList: string;
+    tvModeListBtn: string;
+    tvPrevPage: string;
+    tvNextPage: string;
+    tvPageOf: string;
+    tvChPrev: string;
+    tvChNext: string;
+    tvScrollUp: string;
+    tvScrollDown: string;
+    tvHome: string;
+    tvClose: string;
     shortcutsTitle: string;
     shortcutSearch: string;
     shortcutJump: string;
@@ -573,6 +584,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       tvHintSelect: 'هەڵبژاردن',
       tvHintChannel: 'کەناڵ',
       tvHintBack: 'گەڕانەوە',
+      tvChannelList: 'لیستی کەناڵەکان',
+      tvModeListBtn: 'لیست',
+      tvPrevPage: 'پەڕەی پێشوو',
+      tvNextPage: 'پەڕەی داهاتوو',
+      tvPageOf: 'پەڕە',
+      tvChPrev: 'کەناڵی پێشوو',
+      tvChNext: 'کەناڵی دواتر',
+      tvScrollUp: 'سەرەوە',
+      tvScrollDown: 'خوارەوە',
+      tvHome: 'سەرەتا',
+      tvClose: 'داخستن',
       shortcutsTitle: 'کورتکراوەکانی ڕیمۆتی TV و کیبۆرد',
       shortcutSearch: 'گەڕانی گشتی لە کەناڵ، فیلم و زنجیرەکاندا',
       shortcutJump: 'بازدان بۆ ژمارەی کەناڵ بە ڕیمۆت یان کیبۆرد',
@@ -917,6 +939,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       tvHintSelect: 'اختيار',
       tvHintChannel: 'القناة',
       tvHintBack: 'رجوع',
+      tvChannelList: 'قائمة القنوات',
+      tvModeListBtn: 'القائمة',
+      tvPrevPage: 'الصفحة السابقة',
+      tvNextPage: 'الصفحة التالية',
+      tvPageOf: 'صفحة',
+      tvChPrev: 'القناة السابقة',
+      tvChNext: 'القناة التالية',
+      tvScrollUp: 'للأعلى',
+      tvScrollDown: 'للأسفل',
+      tvHome: 'الرئيسية',
+      tvClose: 'إغلاق',
       shortcutsTitle: 'اختصارات ريموت TV ولوحة المفاتيح',
       shortcutSearch: 'بحث شامل في القنوات والأفلام والمسلسلات',
       shortcutJump: 'الانتقال المباشر لرقم القناة',
@@ -1261,6 +1294,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       tvHintSelect: 'Select',
       tvHintChannel: 'Channel',
       tvHintBack: 'Back',
+      tvChannelList: 'Channel List',
+      tvModeListBtn: 'List',
+      tvPrevPage: 'Prev Page',
+      tvNextPage: 'Next Page',
+      tvPageOf: 'Page',
+      tvChPrev: 'CH-',
+      tvChNext: 'CH+',
+      tvScrollUp: 'Scroll Up',
+      tvScrollDown: 'Scroll Down',
+      tvHome: 'Home',
+      tvClose: 'Close',
       shortcutsTitle: 'TV Remote & Keyboard Shortcuts',
       shortcutSearch: 'Global search for channels, movies, and series',
       shortcutJump: 'Direct jump to channel number',

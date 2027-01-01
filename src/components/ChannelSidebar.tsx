@@ -2,6 +2,7 @@ import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from
 import {
   ChevronDown,
   ChevronLeft,
+  ChevronUp,
   CornerDownLeft,
   Filter,
   History,
@@ -811,6 +812,22 @@ export function ChannelSidebar({
         </div>
       </div>
 
+      {/* TV Mode Big Scroll Up Button (no tiny scrollbar dragging) */}
+      {isTvMode && sortedChannels.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            if (listScrollRef.current) {
+              listScrollRef.current.scrollTop = Math.max(0, listScrollRef.current.scrollTop - 360);
+            }
+          }}
+          className="shrink-0 h-11 px-3 bg-[#081f57] hover:bg-[#0f3185] border-b border-sky-400/30 text-sky-100 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <ChevronUp className="w-5 h-5 text-amber-300" />
+          {t.settings.tvScrollUp}
+        </button>
+      )}
+
       {/* Channel List — Progressive Windowed Rendering */}
       <div
         ref={listScrollRef}
@@ -912,6 +929,26 @@ export function ChannelSidebar({
           </div>
         )}
       </div>
+
+      {/* TV Mode Big Scroll Down / Load More Button */}
+      {isTvMode && sortedChannels.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            const el = listScrollRef.current;
+            if (!el) return;
+            const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 160;
+            if (nearBottom && hasMoreChannels) {
+              setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length));
+            }
+            el.scrollTop = el.scrollTop + 360;
+          }}
+          className="shrink-0 h-11 px-3 bg-[#081f57] hover:bg-[#0f3185] border-t border-sky-400/30 text-sky-100 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <ChevronDown className="w-5 h-5 text-amber-300" />
+          {t.settings.tvScrollDown}
+        </button>
+      )}
     </aside>
   );
 }

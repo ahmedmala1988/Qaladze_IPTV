@@ -24,6 +24,15 @@ export function detectSmartTvBrowser(): boolean {
 }
 
 type Direction = 'up' | 'down' | 'left' | 'right';
+export type TvNavAction = Direction | 'ok';
+
+let activeTvNavHandler: ((action: TvNavAction) => void) | null = null;
+
+export function triggerTvNav(action: TvNavAction) {
+  if (activeTvNavHandler) {
+    activeTvNavHandler(action);
+  }
+}
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="button"]:not([aria-disabled="true"]), [role="switch"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])';
@@ -314,9 +323,62 @@ export function useTvSpatialNavigation({
   }, [isTvMode, viewKey, isFullscreen]);
 
   useEffect(() => {
+    const stepFocusDirection = (dir: Direction, targetEl?: HTMLElement | null) => {
+      const scope = getActiveScope();
+      const candidates = getFocusableElements(scope);
+      if (candidates.length === 0) return false;
+
+      const current =
+        (targetEl && scope.contains(targetEl) && isElementVisible(targetEl) ? targetEl : null) ||
+        (document.querySelector('.tv-focused') as HTMLElement | null);
+
+      if (!current || !scope.contains(current)) {
+        focusInitialInScope(scope);
+        return true;
+      }
+
+      // Satellite-receiver exact 1-by-1 channel stepping when inside the channel list
+      if (dir === 'up' || dir === 'down') {
+        const steppedRow = stepChannelListRow(current, dir);
+        if (steppedRow) {
+          setTvFocusedElement(steppedRow);
+          return true;
+        }
+      }
+
+      const next = findNextElement(current, candidates, dir);
+      if (next) {
+        setTvFocusedElement(next);
+        return true;
+      }
+      return false;
+    };
+
+    const activateFocusedElement = () => {
+      const scope = getActiveScope();
+      const focused =
+        (document.querySelector('.tv-focused') as HTMLElement | null) ||
+        (document.activeElement as HTMLElement | null);
+      if (focused && focused !== document.body && scope.contains(focused) && isElementVisible(focused)) {
+        focused.click();
+      } else {
+        focusInitialInScope(scope);
+      }
+    };
+
+    activeTvNavHandler = (action: TvNavAction) => {
+      if (!isTvMode || isFullscreen) return;
+      if (action === 'ok') {
+        activateFocusedElement();
+        return;
+      }
+      stepFocusDirection(action);
+    };
+
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
       if (!isTvMode || !target || target === document.body) return;
+      if (target.getAttribute('data-tv-skip') === 'true') return;
       const prev = document.querySelectorAll('.tv-focused');
       for (let i = 0; i < prev.length; i++) {
         if (prev[i] !== target) prev[i].classList.remove('tv-focused');
@@ -324,9 +386,43 @@ export function useTvSpatialNavigation({
       target.classList.add('tv-focused');
     };
 
+    // Gentle hover-to-focus sync for Smart TV firmware virtual cursors (e.g., VIDAA 2018 / Vewd)
+    const onMouseOver = (e: MouseEvent) => {
+      if (!isTvMode || isFullscreen) return;
+      let node = e.target as HTMLElement | null;
+      const scope = getActiveScope();
+      while (node && node !== document.body && node !== scope) {
+        if (node.getAttribute && node.getAttribute('data-tv-remote-bar') === 'true') return;
+        if (node.getAttribute && node.getAttribute('data-tv-skip') === 'true') return;
+        const tag = node.tagName;
+        const role = node.getAttribute ? node.getAttribute('role') : null;
+        if (
+          (tag === 'BUTTON' ||
+            tag === 'A' ||
+            tag === 'SELECT' ||
+            role === 'button' ||
+            role === 'switch') &&
+          !node.hasAttribute('disabled')
+        ) {
+          if (!node.classList.contains('tv-focused')) {
+            const prev = document.querySelectorAll('.tv-focused');
+            for (let i = 0; i < prev.length; i++) {
+              prev[i].classList.remove('tv-focused');
+            }
+            node.classList.add('tv-focused');
+          }
+          return;
+        }
+        node = node.parentElement;
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const rawKey = typeof e.key === 'string' ? e.key : '';
       const keyCode = e.keyCode || 0;
+
+      // Ignore color buttons safely on older TV remotes (Red/Green/Yellow/Blue)
+      if (keyCode >= 403 && keyCode <= 406) return;
 
       // Always support hardware CH+ / CH- buttons on TV remotes
       if (keyCode === 427 || keyCode === 33 || rawKey === 'ChannelUp' || rawKey === 'PageUp') {
@@ -348,16 +444,36 @@ export function useTvSpatialNavigation({
       if (isFullscreen) return;
 
       let dir: Direction | null = null;
-      if (rawKey === 'ArrowUp' || keyCode === 38) dir = 'up';
-      else if (rawKey === 'ArrowDown' || keyCode === 40) dir = 'down';
-      else if (rawKey === 'ArrowLeft' || keyCode === 37) dir = 'left';
-      else if (rawKey === 'ArrowRight' || keyCode === 39) dir = 'right';
+      if (rawKey === 'ArrowUp' || keyCode === 38 || keyCode === 19) dir = 'up';
+      else if (rawKey === 'ArrowDown' || keyCode === 40 || keyCode === 20) dir = 'down';
+      else if (rawKey === 'ArrowLeft' || keyCode === 37 || keyCode === 21) dir = 'left';
+      else if (rawKey === 'ArrowRight' || keyCode === 39 || keyCode === 22) dir = 'right';
 
-      // Support Enter/OK on role="button" elements for old TV remotes
-      if (!dir && (rawKey === 'Enter' || keyCode === 13)) {
-        const focused = (document.activeElement as HTMLElement | null) ||
+      // Support Enter/OK/DPAD_CENTER (23, 66, 13) & Media Play (415) on TV remotes
+      if (
+        !dir &&
+        (rawKey === 'Enter' ||
+          rawKey === 'OK' ||
+          rawKey === 'Select' ||
+          keyCode === 13 ||
+          keyCode === 23 ||
+          keyCode === 66 ||
+          keyCode === 415)
+      ) {
+        const focused =
+          (document.activeElement as HTMLElement | null) ||
           (document.querySelector('.tv-focused') as HTMLElement | null);
-        if (focused && focused.tagName !== 'BUTTON' && focused.tagName !== 'A' && focused.tagName !== 'INPUT' && focused.tagName !== 'SELECT' && focused.tagName !== 'TEXTAREA') {
+        if (
+          focused &&
+          focused.tagName !== 'BUTTON' &&
+          focused.tagName !== 'A' &&
+          focused.tagName !== 'INPUT' &&
+          focused.tagName !== 'SELECT' &&
+          focused.tagName !== 'TEXTAREA'
+        ) {
+          e.preventDefault();
+          focused.click();
+        } else if (keyCode === 23 && focused) {
           e.preventDefault();
           focused.click();
         }
@@ -378,41 +494,19 @@ export function useTvSpatialNavigation({
       if (isTextInput && (dir === 'left' || dir === 'right')) return;
       if (isSelect && (dir === 'up' || dir === 'down')) return;
 
-      const scope = getActiveScope();
-      const candidates = getFocusableElements(scope);
-      if (candidates.length === 0) return;
-
       e.preventDefault();
       e.stopPropagation();
 
-      const current =
-        (target && scope.contains(target) && isElementVisible(target) ? target : null) ||
-        (document.querySelector('.tv-focused') as HTMLElement | null);
-
-      if (!current || !scope.contains(current)) {
-        focusInitialInScope(scope);
-        return;
-      }
-
-      // Satellite-receiver exact 1-by-1 channel stepping when inside the channel list
-      if (dir === 'up' || dir === 'down') {
-        const steppedRow = stepChannelListRow(current, dir);
-        if (steppedRow) {
-          setTvFocusedElement(steppedRow);
-          return;
-        }
-      }
-
-      const next = findNextElement(current, candidates, dir);
-      if (next) {
-        setTvFocusedElement(next);
-      }
+      stepFocusDirection(dir, target);
     };
 
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('mouseover', onMouseOver, true);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
+      activeTvNavHandler = null;
       document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('mouseover', onMouseOver, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [isTvMode, isFullscreen, onStepChannel]);

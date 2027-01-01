@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   FastForward,
+  List,
   Maximize,
   Maximize2,
   Minimize,
@@ -76,6 +77,7 @@ interface VideoPlayerProps {
   onSelectManualLevel?: (levelIndex: number) => void;
   channelNumberBuffer?: string;
   isTvMode?: boolean;
+  onOpenChannelList?: () => void;
 }
 
 function classifyTier(height: number, bitrate: number): StreamQualityLevel['tier'] {
@@ -178,6 +180,7 @@ export function VideoPlayer({
   onSelectManualLevel,
   channelNumberBuffer = '',
   isTvMode = false,
+  onOpenChannelList,
 }: VideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -1004,16 +1007,26 @@ export function VideoPlayer({
               ڕاستەوخۆ
             </span>
           )}
+          {isExpandedFs && !isVod && isTvMode && onOpenChannelList && (
+            <button
+              type="button"
+              onClick={onOpenChannelList}
+              className="h-11 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-[#03091e] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-lg"
+            >
+              <List className="w-5 h-5" />
+              لیست
+            </button>
+          )}
           {isExpandedFs && (
             <button
               type="button"
               onClick={toggleFullscreen}
               title="دەرچوون لە فوول سکرین"
               aria-label="دەرچوون لە فوول سکرین"
-              className="h-8 px-2.5 rounded-lg bg-black/70 hover:bg-rose-600 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              className={`${isTvMode ? 'h-11 px-4 text-sm' : 'h-8 px-2.5 text-xs'} rounded-xl bg-black/75 hover:bg-rose-600 border border-white/30 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer`}
             >
-              <X className="w-4 h-4" />
-              <span className="hidden sm:inline">داخستن</span>
+              <X className={isTvMode ? 'w-5 h-5' : 'w-4 h-4'} />
+              <span className={isTvMode ? 'inline' : 'hidden sm:inline'}>داخستن</span>
             </button>
           )}
           {isVod && onCloseVod && !isExpandedFs && (
@@ -1028,6 +1041,35 @@ export function VideoPlayer({
           )}
         </div>
       </div>
+
+      {/* Fullscreen TV Mode Giant Side Zapper Buttons (works effortlessly with virtual mouse cursor) */}
+      {isExpandedFs && !isVod && isTvMode && !errorMessage && (
+        <div
+          className={`pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 flex items-center justify-between transition-opacity duration-150 ${
+            shouldShowControls ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onNextChannel}
+            aria-label="کەناڵی دواتر"
+            className="pointer-events-auto h-16 sm:h-20 px-4 sm:px-5 rounded-2xl bg-[#041236]/88 hover:bg-sky-500 border-2 border-sky-300/60 text-white hover:text-[#03091e] font-extrabold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 shadow-2xl cursor-pointer"
+          >
+            <ChevronUp className="w-7 h-7" />
+            <span className="font-mono-nums">CH+</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onPrevChannel}
+            aria-label="کەناڵی پێشوو"
+            className="pointer-events-auto h-16 sm:h-20 px-4 sm:px-5 rounded-2xl bg-[#041236]/88 hover:bg-sky-500 border-2 border-sky-300/60 text-white hover:text-[#03091e] font-extrabold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 shadow-2xl cursor-pointer"
+          >
+            <ChevronDown className="w-7 h-7" />
+            <span className="font-mono-nums">CH-</span>
+          </button>
+        </div>
+      )}
 
       {/* Fast Buffering Indicator */}
       {isBuffering && !errorMessage && (

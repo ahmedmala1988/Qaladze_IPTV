@@ -231,7 +231,7 @@ html.tv-mode {
 
 html.tv-mode body {
   overflow-x: hidden;
-  padding-bottom: 58px;
+  padding-bottom: 88px;
 }
 
 /* Crisp opaque-enough surfaces on TVs to eliminate blur lag on VIDAA/Tizen/webOS */

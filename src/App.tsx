@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Home,
+  List,
   Lock,
   Maximize,
   Minimize2,
@@ -11,6 +17,7 @@ import {
   Sparkles,
   Star,
   Tv,
+  Undo2,
   Zap,
 } from 'lucide-react';
 import { ChannelAvatar } from './components/ChannelAvatar';
@@ -21,13 +28,18 @@ import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { HomeHub } from './components/HomeHub';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { registerBackgroundSyncCapabilities } from './hooks/usePWAInstall';
-import { detectSmartTvBrowser, useTvSpatialNavigation } from './hooks/useTvSpatialNavigation';
+import {
+  detectSmartTvBrowser,
+  triggerTvNav,
+  useTvSpatialNavigation,
+} from './hooks/useTvSpatialNavigation';
 import { PinPromptModal, type PinPurpose } from './components/PinPromptModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { PlaylistsView } from './components/PlaylistsView';
 import { SettingsView } from './components/SettingsView';
 import { MobileBottomNav, SmartTvHeader } from './components/SmartTvHeader';
 import { TvBackground } from './components/TvBackground';
+import { TvChannelOverlay } from './components/TvChannelOverlay';
 import { MoviesView, SeriesView } from './components/VodBrowser';
 import { VideoPlayer, prefetchStreamManifest } from './components/VideoPlayer';
 import { VodPosterCard } from './components/VodPosterCard';
@@ -270,6 +282,7 @@ export default function App() {
     readJson<string[]>(STORAGE_KEYS.channelOrder, [])
   );
   const [isManagerOpen, setIsManagerOpen] = useState(false);
+  const [isTvChannelListOpen, setIsTvChannelListOpen] = useState(false);
   const [isPinSessionUnlocked, setIsPinSessionUnlocked] = useState(false);
   const [pinPrompt, setPinPrompt] = useState<{
     open: boolean;
@@ -1353,6 +1366,8 @@ export default function App() {
       ) {
         if (pinPrompt.open) {
           setPinPrompt((prev) => ({ ...prev, open: false }));
+        } else if (isTvChannelListOpen) {
+          setIsTvChannelListOpen(false);
         } else if (isManagerOpen) {
           setIsManagerOpen(false);
         } else if (isSearchOpen) {
@@ -1411,6 +1426,7 @@ export default function App() {
     isAddModalOpen,
     isManagerOpen,
     isSearchOpen,
+    isTvChannelListOpen,
     pinPrompt.open,
     screenMode,
     selectedMovie,
@@ -1430,14 +1446,49 @@ export default function App() {
     });
   }, [isDetectedTv]);
 
+  const handleTvBack = useCallback(() => {
+    if (pinPrompt.open) {
+      setPinPrompt((prev) => ({ ...prev, open: false }));
+    } else if (isTvChannelListOpen) {
+      setIsTvChannelListOpen(false);
+    } else if (isManagerOpen) {
+      setIsManagerOpen(false);
+    } else if (isSearchOpen) {
+      setIsSearchOpen(false);
+    } else if (isAddModalOpen) {
+      setIsAddModalOpen(false);
+    } else if (selectedMovie) {
+      setSelectedMovie(null);
+    } else if (selectedSeries) {
+      setSelectedSeries(null);
+    } else if (activeVodMedia) {
+      setActiveVodMedia(null);
+    } else if (screenMode === 'fullscreen') {
+      setScreenMode('normal');
+    } else if (view !== 'home') {
+      setView('home');
+    }
+  }, [
+    activeVodMedia,
+    isAddModalOpen,
+    isManagerOpen,
+    isSearchOpen,
+    isTvChannelListOpen,
+    pinPrompt.open,
+    screenMode,
+    selectedMovie,
+    selectedSeries,
+    view,
+  ]);
+
   const isVodStageOpen = Boolean(activeVodMedia);
-  const tvViewKey = `${view}:${isVodStageOpen ? 'vod' : ''}:${isSearchOpen ? 's' : ''}:${isAddModalOpen ? 'a' : ''}:${isManagerOpen ? 'm' : ''}:${pinPrompt.open ? 'p' : ''}:${selectedMovie ? 'mv' : ''}:${selectedSeries ? 'sr' : ''}`;
+  const tvViewKey = `${view}:${isVodStageOpen ? 'vod' : ''}:${isTvChannelListOpen ? 'ch' : ''}:${isSearchOpen ? 's' : ''}:${isAddModalOpen ? 'a' : ''}:${isManagerOpen ? 'm' : ''}:${pinPrompt.open ? 'p' : ''}:${selectedMovie ? 'mv' : ''}:${selectedSeries ? 'sr' : ''}`;
 
   useTvSpatialNavigation({
     isTvMode,
     viewKey: tvViewKey,
-    isFullscreen: screenMode === 'fullscreen',
-    onStepChannel: view === 'live' && !isVodStageOpen ? handleStepChannel : undefined,
+    isFullscreen: screenMode === 'fullscreen' && !isTvChannelListOpen,
+    onStepChannel: view === 'live' && !isVodStageOpen && !isTvChannelListOpen ? handleStepChannel : undefined,
   });
 
   const showFloatingMiniPlayer =
@@ -1618,7 +1669,68 @@ export default function App() {
                     onSelectManualLevel={setSelectedManualLevel}
                     channelNumberBuffer={channelNumberBuffer}
                     isTvMode={isTvMode}
+                    onOpenChannelList={() => setIsTvChannelListOpen(true)}
                   />
+                )}
+
+                {/* Dedicated Satellite-Receiver Quick Zapper Bar (huge clickable targets for TV virtual mouse) */}
+                {isTvMode && activeChannel && (
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStepChannel(-1)}
+                      className="h-14 px-3 rounded-2xl bg-[#071f59] hover:bg-sky-500 border-2 border-sky-300/50 text-white hover:text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                    >
+                      <ChevronDown className="w-6 h-6 shrink-0" />
+                      <span className="font-mono-nums">CH-</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleStepChannel(1)}
+                      className="h-14 px-3 rounded-2xl bg-[#071f59] hover:bg-sky-500 border-2 border-sky-300/50 text-white hover:text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                    >
+                      <ChevronUp className="w-6 h-6 shrink-0" />
+                      <span className="font-mono-nums">CH+</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsTvChannelListOpen(true)}
+                      className="col-span-2 sm:col-span-1 h-14 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                    >
+                      <List className="w-6 h-6 shrink-0" />
+                      <span>{t.settings.tvModeListBtn}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setScreenMode(screenMode === 'fullscreen' ? 'normal' : 'fullscreen')
+                      }
+                      className="h-14 px-3 rounded-2xl bg-[#0b2a75] hover:bg-blue-500 border-2 border-blue-300/45 text-white text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                    >
+                      <Maximize className="w-5 h-5 shrink-0" />
+                      <span className="truncate">{t.live.fullscreen}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFavorite(activeChannel)}
+                      className={`h-14 px-3 rounded-2xl border-2 text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg ${
+                        favoritesSet.has(activeChannel.id)
+                          ? 'bg-amber-400/25 border-amber-300 text-amber-200'
+                          : 'bg-[#071f59] hover:bg-[#0e2e7c] border-sky-300/40 text-white'
+                      }`}
+                    >
+                      <Star
+                        className={`w-5 h-5 shrink-0 ${
+                          favoritesSet.has(activeChannel.id) ? 'fill-amber-300 text-amber-300' : ''
+                        }`}
+                      />
+                      <span className="truncate">{t.live.favorite}</span>
+                    </button>
+                  </div>
                 )}
 
                 {/* Stream control & Full Quality bar */}
@@ -2033,37 +2145,132 @@ export default function App() {
 
       {screenMode !== 'fullscreen' && isTvMode && (
         <div
-          aria-hidden="true"
-          className="fixed bottom-0 inset-x-0 z-40 bg-[#020a24]/95 border-t border-sky-400/30 px-4 py-2 flex items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm font-semibold text-sky-100"
+          data-tv-remote-bar="true"
+          dir="ltr"
+          className="fixed bottom-0 inset-x-0 z-40 bg-[#020a24]/97 border-t-2 border-sky-400/40 px-2 sm:px-4 py-2 flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar shadow-2xl"
         >
-          <span className="inline-flex items-center gap-1.5">
-            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
-              ▲▼◀▶
-            </kbd>
-            {t.settings.tvHintMove}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
-              OK
-            </kbd>
-            {t.settings.tvHintSelect}
-          </span>
-          {view === 'live' && (
-            <span className="inline-flex items-center gap-1.5">
-              <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
-                CH±
-              </kbd>
-              {t.settings.tvHintChannel}
-            </span>
+          {view === 'live' && !isVodStageOpen && (
+            <>
+              <button
+                type="button"
+                data-tv-skip="true"
+                onClick={() => handleStepChannel(-1)}
+                className="h-12 px-3 sm:px-4 rounded-xl bg-[#0a2361] hover:bg-sky-500 border border-sky-300/50 text-white hover:text-[#020921] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <ChevronDown className="w-5 h-5 text-amber-300" />
+                <span className="font-mono-nums">CH-</span>
+              </button>
+
+              <button
+                type="button"
+                data-tv-skip="true"
+                onClick={() => handleStepChannel(1)}
+                className="h-12 px-3 sm:px-4 rounded-xl bg-[#0a2361] hover:bg-sky-500 border border-sky-300/50 text-white hover:text-[#020921] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <ChevronUp className="w-5 h-5 text-amber-300" />
+                <span className="font-mono-nums">CH+</span>
+              </button>
+
+              <button
+                type="button"
+                data-tv-skip="true"
+                onClick={() => setIsTvChannelListOpen((v) => !v)}
+                className="h-12 px-3 sm:px-4 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-200 text-[#020921] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <List className="w-5 h-5" />
+                <span>{t.settings.tvModeListBtn}</span>
+              </button>
+            </>
           )}
-          <span className="inline-flex items-center gap-1.5">
-            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
-              BACK
-            </kbd>
-            {t.settings.tvHintBack}
-          </span>
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={() => triggerTvNav('left')}
+            aria-label="Left"
+            className="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-sky-300/40 text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={() => triggerTvNav('up')}
+            aria-label="Up"
+            className="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-sky-300/40 text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ChevronUp className="w-6 h-6" />
+          </button>
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={() => triggerTvNav('ok')}
+            className="h-12 px-4 sm:px-5 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-200 text-[#020921] text-sm sm:text-base font-extrabold shrink-0 cursor-pointer"
+          >
+            OK
+          </button>
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={() => triggerTvNav('down')}
+            aria-label="Down"
+            className="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-sky-300/40 text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ChevronDown className="w-6 h-6" />
+          </button>
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={() => triggerTvNav('right')}
+            aria-label="Right"
+            className="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-sky-300/40 text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+
+          {view !== 'live' && (
+            <button
+              type="button"
+              data-tv-skip="true"
+              onClick={() => handleNavigate('home')}
+              className="h-12 px-3 sm:px-4 rounded-xl bg-[#0a2361] hover:bg-sky-500 border border-sky-300/45 text-white hover:text-[#020921] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Home className="w-4 h-4" />
+              <span className="hidden sm:inline">{t.settings.tvHome}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-tv-skip="true"
+            onClick={handleTvBack}
+            className="h-12 px-3 sm:px-4 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-300/50 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Undo2 className="w-4 h-4" />
+            <span className="hidden sm:inline">{t.settings.tvHintBack}</span>
+          </button>
         </div>
       )}
+
+      {/* Full-Viewport Satellite-Receiver Channel List Overlay */}
+      <TvChannelOverlay
+        isOpen={isTvChannelListOpen}
+        onClose={() => setIsTvChannelListOpen(false)}
+        channels={playlistFilteredChannels}
+        activeChannelId={activeChannel?.id ?? null}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        favorites={favoritesSet}
+        favoriteCount={favoriteChannels.length}
+        language={language}
+        onSelectChannel={handleSelectChannel}
+        onToggleFavorite={handleToggleFavorite}
+      />
 
       {/* Global Search Modal */}
       <GlobalSearchModal
