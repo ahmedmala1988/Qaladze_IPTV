@@ -217,6 +217,14 @@ export interface TranslationDict {
     autoNextDesc: string;
     clock24Title: string;
     clock24Desc: string;
+    tvModeTitle: string;
+    tvModeDesc: string;
+    tvModeOn: string;
+    tvModeOff: string;
+    tvHintMove: string;
+    tvHintSelect: string;
+    tvHintChannel: string;
+    tvHintBack: string;
     shortcutsTitle: string;
     shortcutSearch: string;
     shortcutJump: string;
@@ -557,6 +565,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       autoNextDesc: 'لە زنجیرەکاندا پاش تەواوبوونی ئەڵقە بە شێوەی خۆکار بچۆ بۆ ئەڵقەی داهاتوو',
       clock24Title: 'کاتژمێری ٢٤ کاتژمێری',
       clock24Desc: 'پیشاندانی کاتژمێر بە شێوازی ٢٤ کاتژمێری لە سەرەوەی ئەپەکەدا',
+      tvModeTitle: 'دۆخی تەلەڤزیۆن و کۆنتڕۆڵ (TV Mode)',
+      tvModeDesc: 'شێوازی گەورەتر و گونجاوتر بۆ شاشەی تیڤی لەگەڵ جووڵەی یەک-بە-یەکی کۆنتڕۆڵ (وەک ڕسیڤەر)',
+      tvModeOn: 'دۆخی TV: چالاک',
+      tvModeOff: 'دۆخی TV',
+      tvHintMove: 'جووڵە',
+      tvHintSelect: 'هەڵبژاردن',
+      tvHintChannel: 'کەناڵ',
+      tvHintBack: 'گەڕانەوە',
       shortcutsTitle: 'کورتکراوەکانی ڕیمۆتی TV و کیبۆرد',
       shortcutSearch: 'گەڕانی گشتی لە کەناڵ، فیلم و زنجیرەکاندا',
       shortcutJump: 'بازدان بۆ ژمارەی کەناڵ بە ڕیمۆت یان کیبۆرد',
@@ -893,6 +909,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       autoNextDesc: 'الانتقال تلقائياً إلى الحلقة التالية في المسلسلات',
       clock24Title: 'تنسيق ٢٤ ساعة',
       clock24Desc: 'عرض الساعة بتنسيق ٢٤ ساعة في أعلى التطبيق',
+      tvModeTitle: 'وضع التلفاز والريموت (TV Mode)',
+      tvModeDesc: 'واجهة أكبر ومناسبة لشاشات التلفاز مع تنقل خطوة بخطوة بالريموت مثل الريسيفر',
+      tvModeOn: 'وضع TV: مفعّل',
+      tvModeOff: 'وضع TV',
+      tvHintMove: 'تنقل',
+      tvHintSelect: 'اختيار',
+      tvHintChannel: 'القناة',
+      tvHintBack: 'رجوع',
       shortcutsTitle: 'اختصارات ريموت TV ولوحة المفاتيح',
       shortcutSearch: 'بحث شامل في القنوات والأفلام والمسلسلات',
       shortcutJump: 'الانتقال المباشر لرقم القناة',
@@ -1229,6 +1253,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       autoNextDesc: 'Automatically continue to the next episode in series',
       clock24Title: '24-Hour Clock',
       clock24Desc: 'Display the header clock in 24-hour format',
+      tvModeTitle: 'Smart TV & Remote Mode',
+      tvModeDesc: 'Larger 10-foot TV layout with step-by-step D-pad selection like a satellite receiver',
+      tvModeOn: 'TV Mode: ON',
+      tvModeOff: 'TV Mode',
+      tvHintMove: 'Move',
+      tvHintSelect: 'Select',
+      tvHintChannel: 'Channel',
+      tvHintBack: 'Back',
       shortcutsTitle: 'TV Remote & Keyboard Shortcuts',
       shortcutSearch: 'Global search for channels, movies, and series',
       shortcutJump: 'Direct jump to channel number',

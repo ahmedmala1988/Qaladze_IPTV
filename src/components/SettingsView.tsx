@@ -24,6 +24,7 @@ interface SettingsViewProps {
   onResetPlaylists: () => void;
   favoriteCount: number;
   customPlaylistCount: number;
+  isTvModeActive?: boolean;
 }
 
 interface ToggleRowProps {
@@ -72,6 +73,7 @@ export function SettingsView({
   onResetPlaylists,
   favoriteCount,
   customPlaylistCount,
+  isTvModeActive = false,
 }: SettingsViewProps) {
   const t = getDict(settings.language);
 
@@ -170,6 +172,13 @@ export function SettingsView({
       <div className="space-y-3">
         <h2 className="text-lg font-bold text-white">{t.settings.behaviorTitle}</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <ToggleRow
+            icon={<Tv className="w-5 h-5 text-sky-300" />}
+            title={t.settings.tvModeTitle}
+            description={t.settings.tvModeDesc}
+            checked={isTvModeActive}
+            onChange={(val) => onUpdateSettings({ tvMode: val ? 'on' : 'off' })}
+          />
           <ToggleRow
             icon={<Zap className="w-5 h-5 text-amber-300" />}
             title={t.settings.fastZapTitle}

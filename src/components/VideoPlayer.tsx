@@ -75,6 +75,7 @@ interface VideoPlayerProps {
   selectedManualLevel?: number;
   onSelectManualLevel?: (levelIndex: number) => void;
   channelNumberBuffer?: string;
+  isTvMode?: boolean;
 }
 
 function classifyTier(height: number, bitrate: number): StreamQualityLevel['tier'] {
@@ -176,6 +177,7 @@ export function VideoPlayer({
   selectedManualLevel = -1,
   onSelectManualLevel,
   channelNumberBuffer = '',
+  isTvMode = false,
 }: VideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -862,16 +864,16 @@ export function VideoPlayer({
       ) {
         e.preventDefault();
         onScreenModeChange('normal');
-      } else if (!isVod && (code === 'ArrowUp' || keyCode === 427 || keyCode === 33)) {
+      } else if (!isVod && (keyCode === 427 || keyCode === 33 || (code === 'ArrowUp' && (!isTvMode || isFullscreen || screenMode === 'fullscreen')))) {
         e.preventDefault();
         onNextChannel();
-      } else if (!isVod && (code === 'ArrowDown' || keyCode === 428 || keyCode === 34)) {
+      } else if (!isVod && (keyCode === 428 || keyCode === 34 || (code === 'ArrowDown' && (!isTvMode || isFullscreen || screenMode === 'fullscreen')))) {
         e.preventDefault();
         onPrevChannel();
-      } else if (isVod && (code === 'ArrowRight' || keyCode === 39)) {
+      } else if (isVod && (code === 'ArrowRight' || keyCode === 39) && (!isTvMode || isFullscreen || screenMode === 'fullscreen')) {
         e.preventDefault();
         skipBy(10);
-      } else if (isVod && (code === 'ArrowLeft' || keyCode === 37)) {
+      } else if (isVod && (code === 'ArrowLeft' || keyCode === 37) && (!isTvMode || isFullscreen || screenMode === 'fullscreen')) {
         e.preventDefault();
         skipBy(-10);
       }
@@ -888,6 +890,8 @@ export function VideoPlayer({
     onScreenModeChange,
     isVod,
     skipBy,
+    isTvMode,
+    isFullscreen,
   ]);
 
   if (!activeSourceUrl) {

@@ -19,6 +19,7 @@ interface HomeHubProps {
   series: SeriesItem[];
   favoriteIds: Set<string>;
   language: AppLanguage;
+  isTvMode?: boolean;
   onNavigate: (view: AppView) => void;
   onSelectChannel: (channel: Channel) => void;
   onSelectMovie: (movie: MovieItem) => void;
@@ -31,6 +32,7 @@ export function HomeHub({
   series,
   favoriteIds,
   language,
+  isTvMode = false,
   onNavigate,
   onSelectChannel,
   onSelectMovie,
@@ -66,20 +68,25 @@ export function HomeHub({
   return (
     <div className="w-full max-w-[1440px] mx-auto px-1 sm:px-8 pt-1 sm:pt-5 pb-6 sm:pb-12 space-y-7 sm:space-y-10">
       {/* Center Smart TV 3-over-2 Vibrant Launcher Grid */}
-      <section aria-label={t.nav.home} className="flex flex-col items-center gap-2.5 sm:gap-5 py-1 sm:py-4">
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-5 w-full max-w-[540px]">
+      <section aria-label={t.nav.home} className={`flex flex-col items-center ${isTvMode ? 'gap-5 py-4 sm:py-6' : 'gap-2.5 sm:gap-5 py-1 sm:py-4'}`}>
+        <div className={`grid grid-cols-3 w-full ${isTvMode ? 'gap-5 sm:gap-6 max-w-[920px]' : 'gap-2.5 sm:gap-5 max-w-[540px]'}`}>
           <button
             type="button"
+            data-tv-autofocus="true"
             onClick={() => onNavigate('live')}
-            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-48 sm:h-60 rounded-3xl p-5 sm:p-7 gap-3 sm:gap-4'
+                : 'aspect-square rounded-2xl p-2.5 sm:p-6 gap-1.5 sm:gap-3'
+            }`}
             style={{
               background: 'linear-gradient(145deg, #ff7070 0%, #ef3b5f 55%, #cf2955 100%)',
             }}
           >
-            <Tv className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <Tv className={`${isTvMode ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-8 h-8 sm:w-14 sm:h-14'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.liveTitle}</p>
-              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-snug line-clamp-2`}>{t.home.liveTitle}</p>
+              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 font-mono-nums mt-0.5`}>
                 {t.home.liveSub} · {channels.length}
               </p>
             </div>
@@ -88,15 +95,19 @@ export function HomeHub({
           <button
             type="button"
             onClick={() => onNavigate('movies')}
-            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-48 sm:h-60 rounded-3xl p-5 sm:p-7 gap-3 sm:gap-4'
+                : 'aspect-square rounded-2xl p-2.5 sm:p-6 gap-1.5 sm:gap-3'
+            }`}
             style={{
               background: 'linear-gradient(145deg, #7c6cf6 0%, #5b45e8 55%, #4132b8 100%)',
             }}
           >
-            <Film className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <Film className={`${isTvMode ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-8 h-8 sm:w-14 sm:h-14'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.moviesTitle}</p>
-              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-snug line-clamp-2`}>{t.home.moviesTitle}</p>
+              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 font-mono-nums mt-0.5`}>
                 {t.home.moviesSub} · {movies.length}
               </p>
             </div>
@@ -105,49 +116,61 @@ export function HomeHub({
           <button
             type="button"
             onClick={() => onNavigate('series')}
-            className="tv-tile aspect-square rounded-2xl p-2.5 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-3 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-48 sm:h-60 rounded-3xl p-5 sm:p-7 gap-3 sm:gap-4'
+                : 'aspect-square rounded-2xl p-2.5 sm:p-6 gap-1.5 sm:gap-3'
+            }`}
             style={{
               background: 'linear-gradient(145deg, #d946a8 0%, #b8298e 55%, #8b2075 100%)',
             }}
           >
-            <Clapperboard className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.75] shrink-0" />
+            <Clapperboard className={`${isTvMode ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-8 h-8 sm:w-14 sm:h-14'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className="text-xs sm:text-base font-bold leading-snug line-clamp-2">{t.home.seriesTitle}</p>
-              <p className="text-[11px] text-white/80 font-mono-nums mt-0.5 hidden sm:block">
+              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-snug line-clamp-2`}>{t.home.seriesTitle}</p>
+              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 font-mono-nums mt-0.5`}>
                 {t.home.seriesSub} · {series.length}
               </p>
             </div>
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-5 w-full max-w-[540px]">
+        <div className={`grid grid-cols-2 w-full ${isTvMode ? 'gap-5 sm:gap-6 max-w-[920px]' : 'gap-2.5 sm:gap-5 max-w-[540px]'}`}>
           <button
             type="button"
             onClick={() => onNavigate('playlists')}
-            className="tv-tile h-24 sm:h-32 rounded-2xl p-3 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-36 sm:h-44 rounded-3xl p-5 sm:p-7 gap-2.5'
+                : 'h-24 sm:h-32 rounded-2xl p-3 sm:p-6 gap-1.5 sm:gap-2'
+            }`}
             style={{
               background: 'linear-gradient(145deg, #ffae2b 0%, #ff7a14 55%, #e65100 100%)',
             }}
           >
-            <ListVideo className="w-7 h-7 sm:w-11 sm:h-11 stroke-[1.75] shrink-0" />
+            <ListVideo className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-11 sm:h-11'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className="text-xs sm:text-base font-bold leading-tight truncate">{t.home.playlistTitle}</p>
-              <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.playlistSub}</p>
+              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-tight truncate`}>{t.home.playlistTitle}</p>
+              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 mt-0.5`}>{t.home.playlistSub}</p>
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="tv-tile h-24 sm:h-32 rounded-2xl p-3 sm:p-6 flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-white border border-white/25 shadow-2xl cursor-pointer"
+            className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-36 sm:h-44 rounded-3xl p-5 sm:p-7 gap-2.5'
+                : 'h-24 sm:h-32 rounded-2xl p-3 sm:p-6 gap-1.5 sm:gap-2'
+            }`}
             style={{
               background: 'linear-gradient(145deg, #1ea7f5 0%, #0d62b8 55%, #0c2e6b 100%)',
             }}
           >
-            <Settings className="w-7 h-7 sm:w-11 sm:h-11 stroke-[1.75] shrink-0" />
+            <Settings className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-11 sm:h-11'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className="text-xs sm:text-base font-bold leading-tight truncate">{t.home.settingsTitle}</p>
-              <p className="text-[11px] text-white/80 hidden sm:block mt-0.5">{t.home.settingsSub}</p>
+              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-tight truncate`}>{t.home.settingsTitle}</p>
+              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 mt-0.5`}>{t.home.settingsSub}</p>
             </div>
           </button>
         </div>
@@ -184,9 +207,12 @@ export function HomeHub({
           </div>
         </div>
 
-        <div ref={movieStripRef} className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 snap-x snap-mandatory scroll-px-2">
+        <div ref={movieStripRef} className="flex gap-3 sm:gap-5 overflow-x-auto no-scrollbar pb-3 pt-2 snap-x snap-mandatory scroll-px-2">
           {recentMovies.map((movie) => (
-            <div key={movie.id} className="w-[138px] sm:w-[190px] lg:w-[205px] shrink-0 snap-start">
+            <div
+              key={movie.id}
+              className={`${isTvMode ? 'w-[205px] sm:w-[240px]' : 'w-[138px] sm:w-[190px] lg:w-[205px]'} shrink-0 snap-start`}
+            >
               <VodPosterCard
                 title={movie.title}
                 subtitle={movie.subtitle}
@@ -237,9 +263,12 @@ export function HomeHub({
           </div>
         </div>
 
-        <div ref={seriesStripRef} className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar pb-2 pt-1 snap-x snap-mandatory scroll-px-2">
+        <div ref={seriesStripRef} className="flex gap-3 sm:gap-5 overflow-x-auto no-scrollbar pb-3 pt-2 snap-x snap-mandatory scroll-px-2">
           {series.map((show) => (
-            <div key={show.id} className="w-[138px] sm:w-[190px] lg:w-[205px] shrink-0 snap-start">
+            <div
+              key={show.id}
+              className={`${isTvMode ? 'w-[205px] sm:w-[240px]' : 'w-[138px] sm:w-[190px] lg:w-[205px]'} shrink-0 snap-start`}
+            >
               <VodPosterCard
                 title={show.title}
                 subtitle={show.subtitle}
@@ -274,18 +303,20 @@ export function HomeHub({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+          <div className={isTvMode ? 'grid grid-cols-2 sm:grid-cols-4 gap-4' : 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3'}>
             {kurdishChannels.map((ch) => (
               <button
                 key={ch.id}
                 type="button"
                 onClick={() => onSelectChannel(ch)}
-                className="tv-glass tv-poster rounded-xl p-2.5 sm:p-3 flex flex-col items-center text-center gap-2 hover:bg-white/10 cursor-pointer"
+                className={`tv-glass tv-poster flex flex-col items-center text-center hover:bg-white/10 cursor-pointer ${
+                  isTvMode ? 'rounded-2xl p-4 sm:p-5 gap-3' : 'rounded-xl p-2.5 sm:p-3 gap-2'
+                }`}
               >
-                <ChannelAvatar name={ch.name} logo={ch.logo} size="md" />
+                <ChannelAvatar name={ch.name} logo={ch.logo} size={isTvMode ? 'lg' : 'md'} />
                 <div className="min-w-0 w-full">
-                  <p className="text-xs font-semibold text-white truncate">{ch.name}</p>
-                  <p className="text-[11px] text-sky-200/80 truncate mt-0.5">
+                  <p className={`${isTvMode ? 'text-base' : 'text-xs'} font-semibold text-white truncate`}>{ch.name}</p>
+                  <p className={`${isTvMode ? 'text-xs' : 'text-[11px]'} text-sky-200/80 truncate mt-0.5`}>
                     {translateCategory(ch.group, language)}
                   </p>
                 </div>

@@ -25,6 +25,8 @@ interface SmartTvHeaderProps {
   clock24h: boolean;
   language: AppLanguage;
   onLanguageChange: (lang: AppLanguage) => void;
+  isTvMode?: boolean;
+  onToggleTvMode?: () => void;
 }
 
 export function SmartTvHeader({
@@ -36,6 +38,8 @@ export function SmartTvHeader({
   clock24h,
   language,
   onLanguageChange,
+  isTvMode = false,
+  onToggleTvMode,
 }: SmartTvHeaderProps) {
   const [now, setNow] = useState(() => new Date());
   const t = getDict(language);
@@ -134,6 +138,24 @@ export function SmartTvHeader({
             onChange={onLanguageChange}
             variant="header"
           />
+
+          {onToggleTvMode && (
+            <button
+              type="button"
+              onClick={onToggleTvMode}
+              title={isTvMode ? t.settings.tvModeOn : t.settings.tvModeOff}
+              aria-label={isTvMode ? t.settings.tvModeOn : t.settings.tvModeOff}
+              aria-pressed={isTvMode}
+              className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl border inline-flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isTvMode
+                  ? 'bg-amber-400 text-[#03091e] border-amber-300 shadow-lg shadow-amber-500/25'
+                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+              }`}
+            >
+              <Tv className="w-4 h-4 shrink-0" />
+              <span className="hidden md:inline">{isTvMode ? t.settings.tvModeOn : t.settings.tvModeOff}</span>
+            </button>
+          )}
 
           <button
             type="button"

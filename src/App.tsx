@@ -21,6 +21,7 @@ import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { HomeHub } from './components/HomeHub';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { registerBackgroundSyncCapabilities } from './hooks/usePWAInstall';
+import { detectSmartTvBrowser, useTvSpatialNavigation } from './hooks/useTvSpatialNavigation';
 import { PinPromptModal, type PinPurpose } from './components/PinPromptModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { PlaylistsView } from './components/PlaylistsView';
@@ -76,6 +77,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showQuickStrip: true,
   autoPlayNextEpisode: true,
   parentalPin: '0000',
+  tvMode: 'auto',
 };
 
 const BUILTIN_PLAYLIST: PlaylistSource = {
@@ -205,10 +207,26 @@ export default function App() {
   const language: AppLanguage = settings.language || 'ckb';
   const t = getDict(language);
 
+  const isDetectedTv = useMemo(() => detectSmartTvBrowser(), []);
+  const isTvMode =
+    settings.tvMode === 'on'
+      ? true
+      : settings.tvMode === 'off'
+        ? false
+        : isDetectedTv;
+
   useEffect(() => {
     document.documentElement.dir = t.dir;
     document.documentElement.lang = t.htmlLang;
   }, [t.dir, t.htmlLang]);
+
+  useEffect(() => {
+    if (isTvMode) {
+      document.documentElement.classList.add('tv-mode');
+    } else {
+      document.documentElement.classList.remove('tv-mode');
+    }
+  }, [isTvMode]);
 
   const qualityStripPresets: { id: QualityPreset; label: string }[] = useMemo(
     () => [
@@ -1403,11 +1421,28 @@ export default function App() {
     view,
   ]);
 
+  const handleToggleTvMode = useCallback(() => {
+    setSettings((prev) => {
+      const currentActive =
+        prev.tvMode === 'on' ? true : prev.tvMode === 'off' ? false : isDetectedTv;
+      const nextMode = currentActive ? 'off' : 'on';
+      return { ...prev, tvMode: nextMode };
+    });
+  }, [isDetectedTv]);
+
+  const isVodStageOpen = Boolean(activeVodMedia);
+  const tvViewKey = `${view}:${isVodStageOpen ? 'vod' : ''}:${isSearchOpen ? 's' : ''}:${isAddModalOpen ? 'a' : ''}:${isManagerOpen ? 'm' : ''}:${pinPrompt.open ? 'p' : ''}:${selectedMovie ? 'mv' : ''}:${selectedSeries ? 'sr' : ''}`;
+
+  useTvSpatialNavigation({
+    isTvMode,
+    viewKey: tvViewKey,
+    isFullscreen: screenMode === 'fullscreen',
+    onStepChannel: view === 'live' && !isVodStageOpen ? handleStepChannel : undefined,
+  });
+
   const showFloatingMiniPlayer =
     (screenMode === 'mini' && (view !== 'live' || Boolean(activeVodMedia))) ||
     (screenMode === 'fullscreen' && view !== 'live' && !activeVodMedia);
-
-  const isVodStageOpen = Boolean(activeVodMedia);
 
   return (
     <div dir={t.dir} className="min-h-screen flex flex-col relative text-white selection:bg-blue-500/40">
@@ -1422,6 +1457,8 @@ export default function App() {
         clock24h={settings.clock24h}
         language={language}
         onLanguageChange={handleLanguageChange}
+        isTvMode={isTvMode}
+        onToggleTvMode={handleToggleTvMode}
       />
 
       <main
@@ -1441,6 +1478,7 @@ export default function App() {
             series={DEFAULT_SERIES}
             favoriteIds={favoritesSet}
             language={language}
+            isTvMode={isTvMode}
             onNavigate={handleNavigate}
             onSelectChannel={handleSelectChannel}
             onSelectMovie={(movie) => {
@@ -1496,7 +1534,9 @@ export default function App() {
                 className={`w-full ${
                   screenMode === 'theater'
                     ? 'hidden'
-                    : 'md:w-[330px] lg:w-[370px] shrink-0 order-2 md:order-1'
+                    : isTvMode
+                      ? 'md:w-[400px] lg:w-[450px] xl:w-[490px] shrink-0 order-2 md:order-1'
+                      : 'md:w-[330px] lg:w-[370px] shrink-0 order-2 md:order-1'
                 }`}
               >
                 <ChannelSidebar
@@ -1521,6 +1561,7 @@ export default function App() {
                   onSelectLanguage={setSelectedLanguage}
                   languages={languages}
                   language={language}
+                  isTvMode={isTvMode}
                   onSelectChannel={handleSelectChannel}
                   onToggleFavorite={handleToggleFavorite}
                   onPrefetchChannel={handlePrefetchChannel}
@@ -1576,6 +1617,7 @@ export default function App() {
                     selectedManualLevel={selectedManualLevel}
                     onSelectManualLevel={setSelectedManualLevel}
                     channelNumberBuffer={channelNumberBuffer}
+                    isTvMode={isTvMode}
                   />
                 )}
 
@@ -1796,6 +1838,7 @@ export default function App() {
             onResetPlaylists={handleResetPlaylists}
             favoriteCount={totalFavoriteCount}
             customPlaylistCount={customPlaylists.length}
+            isTvModeActive={isTvMode}
           />
         )}
 
@@ -1980,12 +2023,46 @@ export default function App() {
         </div>
       </footer>
 
-      {screenMode !== 'fullscreen' && (
+      {screenMode !== 'fullscreen' && !isTvMode && (
         <MobileBottomNav
           view={view}
           language={language}
           onNavigate={handleNavigate}
         />
+      )}
+
+      {screenMode !== 'fullscreen' && isTvMode && (
+        <div
+          aria-hidden="true"
+          className="fixed bottom-0 inset-x-0 z-40 bg-[#020a24]/95 border-t border-sky-400/30 px-4 py-2 flex items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm font-semibold text-sky-100"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
+              ▲▼◀▶
+            </kbd>
+            {t.settings.tvHintMove}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
+              OK
+            </kbd>
+            {t.settings.tvHintSelect}
+          </span>
+          {view === 'live' && (
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
+                CH±
+              </kbd>
+              {t.settings.tvHintChannel}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="px-2 py-0.5 rounded bg-white/15 border border-sky-300/40 text-amber-300 font-mono-nums">
+              BACK
+            </kbd>
+            {t.settings.tvHintBack}
+          </span>
+        </div>
       )}
 
       {/* Global Search Modal */}

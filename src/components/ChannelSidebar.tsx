@@ -45,6 +45,7 @@ interface ChannelSidebarProps {
   onSelectLanguage: (lang: string) => void;
   languages: string[];
   language?: AppLanguage;
+  isTvMode?: boolean;
   onSelectChannel: (channel: Channel) => void;
   onToggleFavorite: (channel: Channel) => void;
   onPrefetchChannel?: (channel: Channel) => void;
@@ -118,6 +119,7 @@ export function ChannelSidebar({
   onSelectLanguage,
   languages,
   language = 'ckb',
+  isTvMode = false,
   onSelectChannel,
   onToggleFavorite,
   onPrefetchChannel,
@@ -417,27 +419,35 @@ export function ChannelSidebar({
       >
         <button
           type="button"
+          data-tv-channel-row="true"
+          data-tv-active-channel={isActive ? 'true' : undefined}
           onClick={() => {
             if (trimmedQuery) saveRecentSearch(trimmedQuery);
             onPrefetchChannel?.(channel);
             onSelectChannel(channel);
           }}
-          className="flex-1 min-w-0 flex items-center gap-2.5 text-start cursor-pointer"
+          className={`flex-1 min-w-0 flex items-center text-start cursor-pointer rounded-xl transition-colors ${
+            isTvMode ? 'gap-3.5 py-2.5 px-2' : 'gap-2.5'
+          }`}
         >
           <span
-            className={`font-mono-nums text-[11px] w-7 shrink-0 text-center ${
+            className={`font-mono-nums shrink-0 text-center ${
+              isTvMode ? 'text-sm w-10 font-bold' : 'text-[11px] w-7'
+            } ${
               isActive ? 'text-sky-300 font-bold' : 'text-sky-200/45'
             }`}
           >
             {String(channel.number).padStart(3, '0')}
           </span>
 
-          <ChannelAvatar name={channel.name} logo={channel.logo} size="sm" />
+          <ChannelAvatar name={channel.name} logo={channel.logo} size={isTvMode ? 'md' : 'sm'} />
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
               <p
-                className={`text-[13px] font-medium truncate ${
+                className={`truncate ${
+                  isTvMode ? 'text-base font-bold' : 'text-[13px] font-medium'
+                } ${
                   isActive ? 'text-white font-semibold' : 'text-slate-100'
                 }`}
               >
@@ -460,7 +470,7 @@ export function ChannelSidebar({
               )}
             </div>
             <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
-              <p className="text-[11px] text-sky-100/55 truncate">
+              <p className={`${isTvMode ? 'text-xs' : 'text-[11px]'} text-sky-100/60 truncate`}>
                 {translateCategory(channel.group, language)}
                 {channel.language ? ` · ${translateChannelLang(channel.language, language)}` : ''}
                 {channel.country ? ` · ${channel.country}` : ''}
@@ -478,20 +488,28 @@ export function ChannelSidebar({
           type="button"
           onClick={() => onToggleFavorite(channel)}
           aria-label={isFav ? t.live.removeFav : t.live.addFav}
-          className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+          className={`shrink-0 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+            isTvMode ? 'w-10 h-10' : 'w-8 h-8'
+          } ${
             isFav
               ? 'text-amber-400 hover:bg-amber-400/15'
               : 'text-slate-400 hover:text-white hover:bg-white/10'
           }`}
         >
-          <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400' : ''}`} />
+          <Star className={`${isTvMode ? 'w-5 h-5' : 'w-3.5 h-3.5'} ${isFav ? 'fill-amber-400' : ''}`} />
         </button>
       </div>
     );
   };
 
   return (
-    <aside className="tv-glass w-full md:w-[310px] lg:w-[350px] xl:w-[375px] shrink-0 rounded-2xl flex flex-col overflow-hidden h-[440px] sm:h-[520px] md:h-[calc(100vh-112px)] md:sticky md:top-24 order-2 md:order-1">
+    <aside
+      className={`tv-glass w-full shrink-0 rounded-2xl flex flex-col overflow-hidden md:sticky md:top-24 order-2 md:order-1 ${
+        isTvMode
+          ? 'h-[580px] md:h-[calc(100vh-150px)]'
+          : 'md:w-[310px] lg:w-[350px] xl:w-[375px] h-[440px] sm:h-[520px] md:h-[calc(100vh-112px)]'
+      }`}
+    >
       {/* Search & Filter Header */}
       <div className="p-3 sm:p-3.5 border-b border-white/10 space-y-2.5">
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -794,7 +812,11 @@ export function ChannelSidebar({
       </div>
 
       {/* Channel List — Progressive Windowed Rendering */}
-      <div ref={listScrollRef} className="flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={listScrollRef}
+        data-tv-channel-list="true"
+        className="flex-1 overflow-y-auto overscroll-contain"
+      >
         {sortedChannels.length === 0 ? (
           <div className="p-8 text-center space-y-2.5">
             <p className="text-sm font-semibold text-white">
@@ -863,6 +885,7 @@ export function ChannelSidebar({
               <div ref={loadMoreRef} className="p-3 text-center">
                 <button
                   type="button"
+                  data-tv-load-more="true"
                   onClick={() => setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length))}
                   className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 cursor-pointer font-mono-nums"
                 >
@@ -878,6 +901,7 @@ export function ChannelSidebar({
               <div ref={loadMoreRef} className="p-3 text-center">
                 <button
                   type="button"
+                  data-tv-load-more="true"
                   onClick={() => setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length))}
                   className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 cursor-pointer font-mono-nums"
                 >

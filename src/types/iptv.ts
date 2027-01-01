@@ -169,6 +169,8 @@ export interface ActiveVodMedia {
 
 export type AppLanguage = 'ckb' | 'ar' | 'en';
 
+export type TvModeSetting = 'auto' | 'on' | 'off';
+
 export interface AppSettings {
   language: AppLanguage;
   defaultQuality: QualityPreset;
@@ -178,4 +180,5 @@ export interface AppSettings {
   showQuickStrip: boolean;
   autoPlayNextEpisode: boolean;
   parentalPin?: string;
+  tvMode?: TvModeSetting;
 }

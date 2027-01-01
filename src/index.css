@@ -221,3 +221,92 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(96, 165, 250, 0.48);
 }
+
+/* ============================================================
+   DEDICATED 10-FOOT SMART TV & SATELLITE-RECEIVER MODE
+   ============================================================ */
+html.tv-mode {
+  font-size: 18px;
+}
+
+html.tv-mode body {
+  overflow-x: hidden;
+  padding-bottom: 58px;
+}
+
+/* Crisp opaque-enough surfaces on TVs to eliminate blur lag on VIDAA/Tizen/webOS */
+html.tv-mode .tv-glass {
+  background: rgba(8, 22, 62, 0.92);
+  border-color: rgba(147, 197, 253, 0.28);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.tv-mode .tv-glass-strong {
+  background: rgba(5, 16, 48, 0.96);
+  border-color: rgba(147, 197, 253, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.tv-mode .tv-wave-animate {
+  animation: none;
+}
+
+/* Remove hover-only visual reliance & make remote selection unmistakable from 3 meters */
+html.tv-mode button:focus,
+html.tv-mode a:focus,
+html.tv-mode input:focus,
+html.tv-mode select:focus,
+html.tv-mode .tv-focused {
+  outline: none !important;
+  position: relative;
+  z-index: 30;
+  box-shadow:
+    0 0 0 3px #fde047,
+    0 0 0 6px rgba(56, 189, 248, 0.85),
+    0 14px 34px rgba(0, 0, 0, 0.72) !important;
+}
+
+html.tv-mode .tv-tile.tv-focused,
+html.tv-mode .tv-tile:focus,
+html.tv-mode .tv-poster.tv-focused,
+html.tv-mode .tv-poster:focus {
+  -webkit-transform: scale(1.06) translateY(-4px);
+  transform: scale(1.06) translateY(-4px);
+  filter: brightness(1.1);
+}
+
+/* Satellite-receiver channel row selection bar */
+html.tv-mode [data-tv-channel-row="true"].tv-focused,
+html.tv-mode [data-tv-channel-row="true"]:focus {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.42), rgba(29, 78, 216, 0.55)) !important;
+  border-radius: 12px;
+  -webkit-transform: scale(1.015);
+  transform: scale(1.015);
+  box-shadow:
+    0 0 0 3px #fde047,
+    0 0 22px rgba(56, 189, 248, 0.65) !important;
+}
+
+html.tv-mode [data-tv-channel-row="true"] {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+/* Hide mobile-only bottom bar in TV Mode */
+html.tv-mode nav[aria-label="Mobile Navigation"] {
+  display: none !important;
+}
+
+/* Larger TV-friendly scrollbar */
+html.tv-mode ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html.tv-mode ::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.5);
+  border-radius: 5px;
+}
+
