@@ -285,20 +285,27 @@ export function VideoPlayer({
 
   useEffect(() => {
     if (!showQualityMenu) return;
-    const handleOutside = (e: PointerEvent) => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
       if (qualityMenuRef.current && !qualityMenuRef.current.contains(e.target as Node)) {
         setShowQualityMenu(false);
       }
     };
-    document.addEventListener('pointerdown', handleOutside);
-    return () => document.removeEventListener('pointerdown', handleOutside);
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
   }, [showQualityMenu]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !activeSourceUrl) return;
 
-    startTimeRef.current = performance.now();
+    startTimeRef.current =
+      typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now();
     setErrorMessage(null);
     setIsBuffering(true);
     setLevels([]);
@@ -528,7 +535,11 @@ export function VideoPlayer({
       setIsPlaying(true);
       setIsBuffering(false);
       syncVideoDims();
-      const elapsed = Math.round(performance.now() - startTimeRef.current);
+      const nowMs =
+        typeof performance !== 'undefined' && typeof performance.now === 'function'
+          ? performance.now()
+          : Date.now();
+      const elapsed = Math.round(nowMs - startTimeRef.current);
       if (elapsed > 0 && elapsed < 30000) {
         updateTelemetry((prev) => ({
           ...prev,
@@ -740,6 +751,7 @@ export function VideoPlayer({
           : requestElFs());
         const isTouchDevice =
           typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
           window.matchMedia('(pointer: coarse)').matches;
         if (isTouchDevice) {
           const scr = window.screen as Screen & {
@@ -819,28 +831,47 @@ export function VideoPlayer({
         return;
       }
 
-      if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
+      const rawKey = typeof e.key === 'string' ? e.key : '';
+      const lowerKey = rawKey.toLowerCase();
+      const code = e.code || '';
+      const keyCode = e.keyCode || 0;
+
+      if (
+        code === 'Space' ||
+        lowerKey === 'k' ||
+        keyCode === 179 ||
+        keyCode === 415 ||
+        keyCode === 19
+      ) {
         e.preventDefault();
         togglePlay();
-      } else if (e.key.toLowerCase() === 'm') {
+      } else if (lowerKey === 'm') {
         e.preventDefault();
         toggleMute();
-      } else if (e.key.toLowerCase() === 'f') {
+      } else if (lowerKey === 'f') {
         e.preventDefault();
         toggleFullscreen();
-      } else if (e.key === 'Escape' && screenMode === 'fullscreen' && !document.fullscreenElement) {
+      } else if (
+        (rawKey === 'Escape' ||
+          rawKey === 'GoBack' ||
+          keyCode === 27 ||
+          keyCode === 461 ||
+          keyCode === 10009) &&
+        screenMode === 'fullscreen' &&
+        !document.fullscreenElement
+      ) {
         e.preventDefault();
         onScreenModeChange('normal');
-      } else if (!isVod && e.code === 'ArrowUp') {
+      } else if (!isVod && (code === 'ArrowUp' || keyCode === 427 || keyCode === 33)) {
         e.preventDefault();
         onNextChannel();
-      } else if (!isVod && e.code === 'ArrowDown') {
+      } else if (!isVod && (code === 'ArrowDown' || keyCode === 428 || keyCode === 34)) {
         e.preventDefault();
         onPrevChannel();
-      } else if (isVod && e.code === 'ArrowRight') {
+      } else if (isVod && (code === 'ArrowRight' || keyCode === 39)) {
         e.preventDefault();
         skipBy(10);
-      } else if (isVod && e.code === 'ArrowLeft') {
+      } else if (isVod && (code === 'ArrowLeft' || keyCode === 37)) {
         e.preventDefault();
         skipBy(-10);
       }
@@ -892,7 +923,9 @@ export function VideoPlayer({
 
   const handleVideoTap = () => {
     const isTouch =
-      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
     if (isTouch) {
       if (controlsVisible) {
         setControlsVisible(false);
@@ -908,6 +941,7 @@ export function VideoPlayer({
   return (
     <div
       ref={containerRef}
+      onMouseMove={() => revealControls(true)}
       onPointerMove={() => revealControls(true)}
       onTouchStart={() => revealControls(true)}
       className={`group overflow-hidden bg-black select-none ${containerSizeClass}`}

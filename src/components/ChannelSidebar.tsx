@@ -292,7 +292,17 @@ export function ChannelSidebar({
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     const root = listScrollRef.current;
-    if (!sentinel || !root || !hasMoreChannels) return;
+    if (!root || !hasMoreChannels) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const onScroll = () => {
+        if (root.scrollTop + root.clientHeight >= root.scrollHeight - 240) {
+          setVisibleLimit((prev) => Math.min(prev + 80, sortedChannels.length));
+        }
+      };
+      root.addEventListener('scroll', onScroll, { passive: true });
+      return () => root.removeEventListener('scroll', onScroll);
+    }
+    if (!sentinel) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {

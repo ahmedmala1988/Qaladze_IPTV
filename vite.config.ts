@@ -1,7 +1,11 @@
+import cascadeLayers from '@csstools/postcss-cascade-layers';
 import tailwindcss from '@tailwindcss/vite';
+import legacy from '@vitejs/plugin-legacy';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import {transform as lightningTransform} from 'lightningcss';
 import path from 'path';
+import postcss from 'postcss';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
@@ -215,9 +219,28 @@ self.addEventListener('notificationclick', function (event) {
 
 export default defineConfig(() => {
   return {
+    build: {
+      target: ['es2018', 'chrome64', 'safari12', 'edge79', 'firefox67'],
+      cssTarget: ['chrome53', 'safari11'],
+    },
     plugins: [
       react(),
       tailwindcss(),
+      legacy({
+        targets: [
+          'defaults',
+          'chrome >= 49',
+          'safari >= 10',
+          'samsung >= 4',
+          'ios >= 10',
+          'android >= 5',
+          'firefox >= 52',
+          'edge >= 15',
+        ],
+        modernTargets: 'edge>=79, firefox>=67, chrome>=64, safari>=12, chromeAndroid>=64, iOS>=12',
+        modernPolyfills: true,
+        polyfills: true,
+      }),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'inline',
@@ -262,10 +285,75 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
+      // Downlevel Tailwind v4 CSS (@layer, oklch, color-mix, :where, inset, dvh) for Smart TV & older browsers
+      {
+        name: 'compat-tv-browser-css',
+        apply: 'build',
+        enforce: 'post',
+        async generateBundle(_options, bundle) {
+          for (const [fileName, output] of Object.entries(bundle)) {
+            if (output.type !== 'asset' || !fileName.endsWith('.css')) continue;
+            const rawCss =
+              typeof output.source === 'string'
+                ? output.source
+                : Buffer.from(output.source).toString('utf8');
+
+            const compatPostcssPlugin = {
+              postcssPlugin: 'tv-compat-fallbacks',
+              Rule(rule: postcss.Rule) {
+                if (rule.selector && rule.selector.includes(':where(')) {
+                  rule.selector = rule.selector.replace(/:where\(/g, ':is(');
+                }
+              },
+              Declaration(decl: postcss.Declaration) {
+                if (decl.value && /\bdvh\b/.test(decl.value)) {
+                  const vhValue = decl.value.replace(/\bdvh\b/g, 'vh');
+                  const alreadyHasFallback =
+                    decl.prev()?.type === 'decl' &&
+                    (decl.prev() as postcss.Declaration).prop === decl.prop &&
+                    (decl.prev() as postcss.Declaration).value === vhValue;
+                  if (!alreadyHasFallback) {
+                    decl.cloneBefore({value: vhValue});
+                  }
+                }
+                if (decl.prop === 'overflow-x' && decl.value === 'clip') {
+                  const alreadyHasHidden =
+                    decl.prev()?.type === 'decl' &&
+                    (decl.prev() as postcss.Declaration).prop === 'overflow-x' &&
+                    (decl.prev() as postcss.Declaration).value === 'hidden';
+                  if (!alreadyHasHidden) {
+                    decl.cloneBefore({value: 'hidden'});
+                  }
+                }
+              },
+            };
+
+            const processed = await postcss([
+              cascadeLayers(),
+              compatPostcssPlugin,
+            ]).process(rawCss, {from: fileName});
+
+            const transformed = lightningTransform({
+              filename: fileName,
+              code: Buffer.from(processed.css),
+              targets: {
+                chrome: 53 << 16,
+                safari: 11 << 16,
+                firefox: 60 << 16,
+                edge: 79 << 16,
+                ios_saf: 11 << 16,
+                android: 53 << 16,
+              },
+              minify: true,
+            });
+
+            output.source = Buffer.from(transformed.code).toString('utf8');
+          }
+        },
+      },
       // Appends Background Sync, Periodic Sync, and Push Notification handlers to generated dist/sw.js
       {
         name: 'append-sw-capabilities',

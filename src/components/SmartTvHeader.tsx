@@ -54,8 +54,15 @@ export function SmartTvHeader({
     : `${hours12}:${minutes}`;
 
   const dateLocale = language === 'en' ? 'en-US' : language === 'ar' ? 'ar-IQ' : 'en-US';
-  const dayName = now.toLocaleDateString(dateLocale, { weekday: 'short' });
-  const dayMonth = now.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
+  let dayName = '';
+  let dayMonth = '';
+  try {
+    dayName = now.toLocaleDateString(dateLocale, { weekday: 'short' });
+    dayMonth = now.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
+  } catch {
+    dayName = now.toDateString().slice(0, 3);
+    dayMonth = `${now.getDate()}/${now.getMonth() + 1}`;
+  }
 
   const isHome = view === 'home';
 

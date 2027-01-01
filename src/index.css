@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:is(.dark, .dark *));
 
 @layer base {
   :root {
@@ -16,15 +16,19 @@
   html {
     font-family: var(--font-sans);
     color-scheme: dark;
+    overflow-x: hidden;
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
+    background-color: #03091e;
     background-color: var(--tv-bg-deep);
     color: #f8fafc;
+    overflow-x: hidden;
     overflow-x: clip;
+    min-height: 100vh;
     min-height: 100dvh;
   }
 
@@ -44,7 +48,22 @@
     }
   }
 
-  /* High-visibility 10-foot TV remote / keyboard focus ring */
+  /* High-visibility 10-foot TV remote / keyboard focus ring (with :focus fallback for older TVs) */
+  button:focus,
+  a:focus,
+  input:focus,
+  select:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  input:focus:not(:focus-visible),
+  select:focus:not(:focus-visible) {
+    outline: none;
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
@@ -69,17 +88,29 @@
 
 /* Deep royal cobalt Smart TV glass surfaces */
 .tv-glass {
+  background: rgba(10, 24, 62, 0.92);
   background: var(--tv-surface);
+  border: 1px solid rgba(147, 197, 253, 0.16);
   border: 1px solid var(--tv-border);
-  backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 .tv-glass-strong {
+  background: rgba(8, 19, 50, 0.95);
   background: var(--tv-surface-strong);
   border: 1px solid rgba(147, 197, 253, 0.2);
-  backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tv-glass {
+    background: rgba(8, 20, 56, 0.94);
+  }
+  .tv-glass-strong {
+    background: rgba(6, 15, 44, 0.97);
+  }
 }
 
 /* Smooth Smart TV launcher tile interaction */

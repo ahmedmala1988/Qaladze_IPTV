@@ -175,7 +175,17 @@ export function ChannelManagerModal({
     if (!isOpen || !hasMoreChannels) return;
     const root = listRef.current;
     const sentinel = loadMoreRef.current;
-    if (!root || !sentinel) return;
+    if (!root) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const onScroll = () => {
+        if (root.scrollTop + root.clientHeight >= root.scrollHeight - 200) {
+          setVisibleLimit((prev) => Math.min(prev + 60, filteredChannels.length));
+        }
+      };
+      root.addEventListener('scroll', onScroll, { passive: true });
+      return () => root.removeEventListener('scroll', onScroll);
+    }
+    if (!sentinel) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {

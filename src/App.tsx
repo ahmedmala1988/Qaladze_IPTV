@@ -100,9 +100,17 @@ const CATEGORY_ORDER = [
   'گشتی',
 ];
 
+function safeGetStorage(key: string): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = safeGetStorage(key);
     if (!raw) return fallback;
     return JSON.parse(raw) as T;
   } catch {
@@ -111,7 +119,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function readJsonWithFallback<T>(primaryKey: string, legacyKey: string, fallback: T): T {
-  const primary = localStorage.getItem(primaryKey);
+  const primary = safeGetStorage(primaryKey);
   if (primary !== null) {
     try {
       return JSON.parse(primary) as T;
@@ -120,6 +128,14 @@ function readJsonWithFallback<T>(primaryKey: string, legacyKey: string, fallback
     }
   }
   return readJson<T>(legacyKey, fallback);
+}
+
+function formatAddedDate(): string {
+  try {
+    return new Date().toLocaleDateString('ckb-IQ');
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
 }
 
 const DEFAULT_CHANNEL_URL_SET = new Set(DEFAULT_CHANNELS.map((ch) => ch.url.trim()));
@@ -250,8 +266,8 @@ export default function App() {
 
   const [activeChannelId, setActiveChannelId] = useState<string | null>(() => {
     const saved =
-      localStorage.getItem(STORAGE_KEYS.activeChannelId) ||
-      localStorage.getItem('shasha_iptv_active_channel_v1');
+      safeGetStorage(STORAGE_KEYS.activeChannelId) ||
+      safeGetStorage('shasha_iptv_active_channel_v1');
     return saved || DEFAULT_CHANNELS[0]?.id || null;
   });
 
@@ -927,7 +943,7 @@ export default function App() {
         type,
         channelCount: mergedNewChannels.length,
         movieCount: mergedMovies.length,
-        addedAt: new Date().toLocaleDateString('ckb-IQ'),
+        addedAt: formatAddedDate(),
       };
 
       const nextPlaylists = [
@@ -1096,7 +1112,7 @@ export default function App() {
             name: 'کەناڵە تایبەتەکانی من',
             type: 'custom',
             channelCount: 1,
-            addedAt: new Date().toLocaleDateString('ckb-IQ'),
+            addedAt: formatAddedDate(),
           },
           ...prev,
         ];
@@ -1291,7 +1307,11 @@ export default function App() {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const rawKey = typeof e.key === 'string' ? e.key : '';
+      const lowerKey = rawKey.toLowerCase();
+      const keyCode = e.keyCode || 0;
+
+      if ((e.ctrlKey || e.metaKey) && lowerKey === 'k') {
         e.preventDefault();
         setIsSearchOpen(true);
         return;
@@ -1299,13 +1319,20 @@ export default function App() {
 
       if (isTyping) return;
 
-      if (e.key === '/') {
+      if (rawKey === '/') {
         e.preventDefault();
         setIsSearchOpen(true);
         return;
       }
 
-      if (e.key === 'Escape') {
+      if (
+        rawKey === 'Escape' ||
+        rawKey === 'GoBack' ||
+        rawKey === 'BrowserBack' ||
+        keyCode === 27 ||
+        keyCode === 461 ||
+        keyCode === 10009
+      ) {
         if (pinPrompt.open) {
           setPinPrompt((prev) => ({ ...prev, open: false }));
         } else if (isManagerOpen) {
@@ -1328,10 +1355,18 @@ export default function App() {
         return;
       }
 
+      const digitFromKey = /^[0-9]$/.test(rawKey)
+        ? rawKey
+        : keyCode >= 48 && keyCode <= 57
+          ? String(keyCode - 48)
+          : keyCode >= 96 && keyCode <= 105
+            ? String(keyCode - 96)
+            : '';
+
       // Direct 0-9 channel jump on Live TV view
-      if (view === 'live' && !activeVodMedia && !isManagerOpen && !pinPrompt.open && /^[0-9]$/.test(e.key)) {
+      if (view === 'live' && !activeVodMedia && !isManagerOpen && !pinPrompt.open && digitFromKey) {
         setChannelNumberBuffer((prev) => {
-          const next = (prev + e.key).slice(0, 3);
+          const next = (prev + digitFromKey).slice(0, 3);
           if (digitTimerRef.current) window.clearTimeout(digitTimerRef.current);
           digitTimerRef.current = window.setTimeout(() => {
             const num = parseInt(next, 10);
