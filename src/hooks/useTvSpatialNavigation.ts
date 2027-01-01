@@ -289,6 +289,7 @@ interface UseTvSpatialNavigationOptions {
   viewKey: string;
   isFullscreen: boolean;
   onStepChannel?: (delta: -1 | 1) => void;
+  onYellowButton?: () => void;
 }
 
 export function useTvSpatialNavigation({
@@ -296,6 +297,7 @@ export function useTvSpatialNavigation({
   viewKey,
   isFullscreen,
   onStepChannel,
+  onYellowButton,
 }: UseTvSpatialNavigationOptions) {
   // Auto-focus first item when TV Mode turns on or view changes
   useEffect(() => {
@@ -421,7 +423,14 @@ export function useTvSpatialNavigation({
       const rawKey = typeof e.key === 'string' ? e.key : '';
       const keyCode = e.keyCode || 0;
 
-      // Ignore color buttons safely on older TV remotes (Red/Green/Yellow/Blue)
+      // Yellow button on Smart TV remotes (Samsung/LG/VIDAA/Philips/HbbTV) toggles Favorite
+      if (keyCode === 405 && onYellowButton && !isTypingInEditable(e.target as HTMLElement | null)) {
+        e.preventDefault();
+        onYellowButton();
+        return;
+      }
+
+      // Ignore other color buttons safely on older TV remotes (Red/Green/Blue)
       if (keyCode >= 403 && keyCode <= 406) return;
 
       // Always support hardware CH+ / CH- buttons on TV remotes
@@ -509,7 +518,7 @@ export function useTvSpatialNavigation({
       document.removeEventListener('mouseover', onMouseOver, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [isTvMode, isFullscreen, onStepChannel]);
+  }, [isTvMode, isFullscreen, onStepChannel, onYellowButton]);
 }
 
 function isTypingInEditable(target: HTMLElement | null): boolean {

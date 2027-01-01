@@ -40,6 +40,7 @@ import { SettingsView } from './components/SettingsView';
 import { MobileBottomNav, SmartTvHeader } from './components/SmartTvHeader';
 import { TvBackground } from './components/TvBackground';
 import { TvChannelOverlay } from './components/TvChannelOverlay';
+import { TvLiveLayout } from './components/TvLiveLayout';
 import { MoviesView, SeriesView } from './components/VodBrowser';
 import { VideoPlayer, prefetchStreamManifest } from './components/VideoPlayer';
 import { VodPosterCard } from './components/VodPosterCard';
@@ -78,6 +79,7 @@ const STORAGE_KEYS = {
   settings: 'qaladze_iptv_settings_v1',
   channelOverrides: 'qaladze_iptv_channel_overrides_v1',
   channelOrder: 'qaladze_iptv_channel_order_v1',
+  channelHistory: 'qaladze_iptv_channel_history_v1',
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -281,6 +283,9 @@ export default function App() {
   const [channelOrder, setChannelOrder] = useState<string[]>(() =>
     readJson<string[]>(STORAGE_KEYS.channelOrder, [])
   );
+  const [channelHistoryIds, setChannelHistoryIds] = useState<string[]>(() =>
+    readJson<string[]>(STORAGE_KEYS.channelHistory, [])
+  );
   const [isManagerOpen, setIsManagerOpen] = useState(false);
   const [isTvChannelListOpen, setIsTvChannelListOpen] = useState(false);
   const [isPinSessionUnlocked, setIsPinSessionUnlocked] = useState(false);
@@ -388,6 +393,15 @@ export default function App() {
       // ignore
     }
   }, [favoriteIds]);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.channelHistory, JSON.stringify(channelHistoryIds));
+    } catch {
+      // ignore
+    }
+  }, [channelHistoryIds]);
 
   useEffect(() => {
     if (!hasMountedRef.current) return;
@@ -633,11 +647,19 @@ export default function App() {
     []
   );
 
+  const recordChannelHistory = useCallback((channelId: string) => {
+    setChannelHistoryIds((prev) => {
+      if (prev[0] === channelId) return prev;
+      return [channelId, ...prev.filter((id) => id !== channelId)].slice(0, 50);
+    });
+  }, []);
+
   const handleSelectChannel = useCallback(
     (channel: Channel) => {
       const openChannel = () => {
         setActiveVodMedia(null);
         setActiveChannelId(channel.id);
+        recordChannelHistory(channel.id);
         setSelectedManualLevel(-1);
         setView('live');
         if (screenMode === 'mini') {
@@ -651,7 +673,7 @@ export default function App() {
       }
       openChannel();
     },
-    [screenMode, isPinSessionUnlocked, requestPinUnlock]
+    [screenMode, isPinSessionUnlocked, requestPinUnlock, recordChannelHistory]
   );
 
   const handleMoveChannel = useCallback(
@@ -842,10 +864,11 @@ export default function App() {
       if (target) {
         setActiveVodMedia(null);
         setActiveChannelId(target.id);
+        recordChannelHistory(target.id);
         setSelectedManualLevel(-1);
       }
     },
-    [activeChannel?.id, allChannels]
+    [activeChannel?.id, allChannels, recordChannelHistory]
   );
 
   const handlePlayMovie = useCallback((movie: MovieItem) => {
@@ -1484,33 +1507,43 @@ export default function App() {
   const isVodStageOpen = Boolean(activeVodMedia);
   const tvViewKey = `${view}:${isVodStageOpen ? 'vod' : ''}:${isTvChannelListOpen ? 'ch' : ''}:${isSearchOpen ? 's' : ''}:${isAddModalOpen ? 'a' : ''}:${isManagerOpen ? 'm' : ''}:${pinPrompt.open ? 'p' : ''}:${selectedMovie ? 'mv' : ''}:${selectedSeries ? 'sr' : ''}`;
 
+  const handleYellowFavorite = useCallback(() => {
+    if (view === 'live' && activeChannel && !isVodStageOpen) {
+      handleToggleFavorite(activeChannel);
+    }
+  }, [activeChannel, handleToggleFavorite, isVodStageOpen, view]);
+
   useTvSpatialNavigation({
     isTvMode,
     viewKey: tvViewKey,
     isFullscreen: screenMode === 'fullscreen' && !isTvChannelListOpen,
     onStepChannel: view === 'live' && !isVodStageOpen && !isTvChannelListOpen ? handleStepChannel : undefined,
+    onYellowButton: view === 'live' && !isVodStageOpen && activeChannel ? handleYellowFavorite : undefined,
   });
 
   const showFloatingMiniPlayer =
     (screenMode === 'mini' && (view !== 'live' || Boolean(activeVodMedia))) ||
     (screenMode === 'fullscreen' && view !== 'live' && !activeVodMedia);
+  const showImmersiveLiveLayout = view === 'live' && !isVodStageOpen;
 
   return (
     <div dir={t.dir} className="min-h-screen flex flex-col relative text-white selection:bg-blue-500/40">
       <TvBackground dimmed={view !== 'home' || isVodStageOpen} />
 
-      <SmartTvHeader
-        view={view}
-        onNavigate={handleNavigate}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onRefresh={handleRefresh}
-        favoriteCount={totalFavoriteCount}
-        clock24h={settings.clock24h}
-        language={language}
-        onLanguageChange={handleLanguageChange}
-        isTvMode={isTvMode}
-        onToggleTvMode={handleToggleTvMode}
-      />
+      {!showImmersiveLiveLayout && (
+        <SmartTvHeader
+          view={view}
+          onNavigate={handleNavigate}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onRefresh={handleRefresh}
+          favoriteCount={totalFavoriteCount}
+          clock24h={settings.clock24h}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          isTvMode={isTvMode}
+          onToggleTvMode={handleToggleTvMode}
+        />
+      )}
 
       <main
         className={`relative flex-1 w-full mx-auto px-3 sm:px-6 lg:px-8 ${
@@ -1543,362 +1576,62 @@ export default function App() {
           />
         )}
 
-        {/* LIVE TV: Channel list on the RIGHT (RTL first), Player on the LEFT */}
-        {view === 'live' && !isVodStageOpen && (
-          <div className="space-y-3.5 sm:space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-600/30 shrink-0">
-                  <Tv className="w-4 h-4 text-white" />
-                </span>
-                <div className="min-w-0">
-                  <h1 className="text-base sm:text-xl font-bold text-white truncate">{t.live.title}</h1>
-                  <p className="text-[11px] sm:text-xs text-blue-200/70 truncate">
-                    {t.live.subtitle} · <span className="font-mono-nums">{allChannels.length}</span> {t.live.channelsWord}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setIsManagerOpen(true)}
-                  className="flex-1 sm:flex-initial h-9 px-3 sm:px-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-semibold text-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                  {t.channelManager.buttonLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(true)}
-                  className="flex-1 sm:flex-initial h-9 px-3 sm:px-3.5 rounded-xl tv-glass hover:bg-white/12 text-xs font-semibold text-blue-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
-                  {t.live.addChannelOrM3u}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-col md:flex-row items-stretch gap-5">
-              {/* RIGHT side in RTL (order-1 on md+) */}
-              <div
-                className={`w-full ${
-                  screenMode === 'theater'
-                    ? 'hidden'
-                    : isTvMode
-                      ? 'md:w-[400px] lg:w-[450px] xl:w-[490px] shrink-0 order-2 md:order-1'
-                      : 'md:w-[330px] lg:w-[370px] shrink-0 order-2 md:order-1'
-                }`}
-              >
-                <ChannelSidebar
-                  channels={playlistFilteredChannels}
-                  activeChannelId={activeChannel?.id ?? null}
-                  favorites={favoritesSet}
-                  favoriteCount={favoriteChannels.length}
-                  playlists={playlists}
-                  selectedPlaylistId={selectedPlaylistId}
-                  onSelectPlaylist={(id) => {
-                    setSelectedPlaylistId(id);
-                    setSelectedCategory('هەموو');
-                    setSelectedLanguage('هەموو');
-                  }}
-                  onRemovePlaylist={handleRemovePlaylist}
-                  searchQuery={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  selectedCategory={selectedCategory}
-                  onSelectCategory={setSelectedCategory}
-                  categories={categories}
-                  selectedLanguage={selectedLanguage}
-                  onSelectLanguage={setSelectedLanguage}
-                  languages={languages}
-                  language={language}
-                  isTvMode={isTvMode}
-                  onSelectChannel={handleSelectChannel}
-                  onToggleFavorite={handleToggleFavorite}
-                  onPrefetchChannel={handlePrefetchChannel}
-                  onOpenManager={() => setIsManagerOpen(true)}
-                />
-              </div>
-
-              {/* LEFT side in RTL (order-2 on md+) */}
-              <div className="flex-1 min-w-0 order-1 md:order-2 space-y-4">
-                {activeChannel?.locked && !isPinSessionUnlocked ? (
-                  <div className="aspect-video w-full rounded-2xl tv-glass-strong border border-amber-300/30 flex flex-col items-center justify-center p-6 text-center space-y-4">
-                    <span className="w-16 h-16 rounded-3xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center shadow-lg">
-                      <Lock className="w-8 h-8" />
-                    </span>
-                    <div className="space-y-1">
-                      <h2 className="text-lg sm:text-xl font-bold text-white">
-                        {activeChannel.name}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-amber-100/80">
-                        {t.pin.subtitleWatch}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        requestPinUnlock('watch', () => undefined, activeChannel.name)
-                      }
-                      className="h-10 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#07194b] text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
-                    >
-                      <Lock className="w-4 h-4" />
-                      {t.pin.unlock}
-                    </button>
-                  </div>
-                ) : (
-                  <VideoPlayer
-                    channel={activeChannel}
-                    vodMedia={null}
-                    useProxy={useProxy}
-                    autoProxyFallback={settings.autoProxyFallback}
-                    fastZapMode={settings.fastZapMode}
-                    onToggleProxy={() => setUseProxy((p) => !p)}
-                    onPrevChannel={() => handleStepChannel(-1)}
-                    onNextChannel={() => handleStepChannel(1)}
-                    screenMode={screenMode}
-                    onScreenModeChange={setScreenMode}
-                    qualityPreset={qualityPreset}
-                    onQualityPresetChange={(preset) => {
-                      setQualityPreset(preset);
-                      setSelectedManualLevel(-1);
-                    }}
-                    onTelemetryChange={setTelemetry}
-                    onLevelsChange={setAvailableLevels}
-                    selectedManualLevel={selectedManualLevel}
-                    onSelectManualLevel={setSelectedManualLevel}
-                    channelNumberBuffer={channelNumberBuffer}
-                    isTvMode={isTvMode}
-                    onOpenChannelList={() => setIsTvChannelListOpen(true)}
-                  />
-                )}
-
-                {/* Dedicated Satellite-Receiver Quick Zapper Bar (huge clickable targets for TV virtual mouse) */}
-                {isTvMode && activeChannel && (
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStepChannel(-1)}
-                      className="h-14 px-3 rounded-2xl bg-[#071f59] hover:bg-sky-500 border-2 border-sky-300/50 text-white hover:text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-                    >
-                      <ChevronDown className="w-6 h-6 shrink-0" />
-                      <span className="font-mono-nums">CH-</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleStepChannel(1)}
-                      className="h-14 px-3 rounded-2xl bg-[#071f59] hover:bg-sky-500 border-2 border-sky-300/50 text-white hover:text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-                    >
-                      <ChevronUp className="w-6 h-6 shrink-0" />
-                      <span className="font-mono-nums">CH+</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsTvChannelListOpen(true)}
-                      className="col-span-2 sm:col-span-1 h-14 px-3 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-[#03091e] text-base font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-                    >
-                      <List className="w-6 h-6 shrink-0" />
-                      <span>{t.settings.tvModeListBtn}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setScreenMode(screenMode === 'fullscreen' ? 'normal' : 'fullscreen')
-                      }
-                      className="h-14 px-3 rounded-2xl bg-[#0b2a75] hover:bg-blue-500 border-2 border-blue-300/45 text-white text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-                    >
-                      <Maximize className="w-5 h-5 shrink-0" />
-                      <span className="truncate">{t.live.fullscreen}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFavorite(activeChannel)}
-                      className={`h-14 px-3 rounded-2xl border-2 text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg ${
-                        favoritesSet.has(activeChannel.id)
-                          ? 'bg-amber-400/25 border-amber-300 text-amber-200'
-                          : 'bg-[#071f59] hover:bg-[#0e2e7c] border-sky-300/40 text-white'
-                      }`}
-                    >
-                      <Star
-                        className={`w-5 h-5 shrink-0 ${
-                          favoritesSet.has(activeChannel.id) ? 'fill-amber-300 text-amber-300' : ''
-                        }`}
-                      />
-                      <span className="truncate">{t.live.favorite}</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Stream control & Full Quality bar */}
-                {activeChannel && (
-                  <div className="tv-glass rounded-2xl p-3 sm:p-4 space-y-3 border border-white/10">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <ChannelAvatar name={activeChannel.name} logo={activeChannel.logo} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-mono-nums text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-md shrink-0">
-                              CH {String(activeChannel.number).padStart(3, '0')}
-                            </span>
-                            <h2 className="text-sm sm:text-lg font-bold text-white truncate">
-                              {activeChannel.name}
-                            </h2>
-                          </div>
-                          <p className="text-[11px] sm:text-xs text-blue-200/70 truncate mt-0.5">
-                            {translateCategory(activeChannel.group, language)}
-                            {activeChannel.language ? ` · ${translateChannelLang(activeChannel.language, language)}` : ''}
-                            {activeChannel.country ? ` · ${activeChannel.country}` : ''}
-                            {telemetry.resolution !== '—' ? ` · ${telemetry.resolution}` : ''}
-                            {telemetry.startupMs !== null ? ` · ⚡ ${telemetry.startupMs}ms` : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFavorite(activeChannel)}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
-                            favoritesSet.has(activeChannel.id)
-                              ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
-                              : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
-                          }`}
-                        >
-                          <Star
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              favoritesSet.has(activeChannel.id) ? 'fill-amber-300 text-amber-300' : ''
-                            }`}
-                          />
-                          {t.live.favorite}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setUseProxy((p) => !p)}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
-                            useProxy
-                              ? 'bg-emerald-500/20 border-emerald-300/50 text-emerald-200'
-                              : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
-                          }`}
-                        >
-                          <Shield className="w-3.5 h-3.5 shrink-0" />
-                          {t.live.proxy} {useProxy ? t.live.proxyOn : t.live.proxyOff}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setScreenMode(screenMode === 'mini' ? 'normal' : 'mini')}
-                          className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
-                            screenMode === 'mini'
-                              ? 'bg-blue-500/30 border-blue-300/60 text-white'
-                              : 'bg-white/8 hover:bg-white/14 border-white/15 text-blue-100'
-                          }`}
-                        >
-                          <Minimize2 className="w-3.5 h-3.5 shrink-0" />
-                          {t.live.miniPlayer}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setScreenMode(screenMode === 'fullscreen' ? 'normal' : 'fullscreen')}
-                          className="h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <Maximize className="w-3.5 h-3.5 shrink-0" />
-                          {t.live.fullscreen}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Quality selector strip including Full Quality */}
-                    <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
-                        <span className="text-xs font-semibold text-blue-200/80 me-1 shrink-0">{t.live.quality}</span>
-                        {qualityStripPresets.map((preset) => {
-                          const isActive = selectedManualLevel === -1 && qualityPreset === preset.id;
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              onClick={() => {
-                                setQualityPreset(preset.id);
-                                setSelectedManualLevel(-1);
-                              }}
-                              className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                                isActive
-                                  ? preset.id === 'full'
-                                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25'
-                                    : 'bg-blue-600 text-white'
-                                  : 'bg-white/8 hover:bg-white/15 text-blue-100'
-                              }`}
-                            >
-                              {preset.id === 'full' && <Sparkles className="w-3 h-3" />}
-                              {preset.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-blue-200/75">
-                        {telemetry.hasFullQuality ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-300/30 text-amber-200 font-semibold">
-                            <Sparkles className="w-3 h-3" />
-                            {t.live.fullAvailable} {telemetry.maxLevelLabel}
-                          </span>
-                        ) : availableLevels.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/8 text-blue-200">
-                            {t.live.maxAvailable} {telemetry.maxLevelLabel}
-                          </span>
-                        ) : null}
-                        {settings.fastZapMode && (
-                          <span className="inline-flex items-center gap-1 text-emerald-300">
-                            <Zap className="w-3 h-3" />
-                            {t.live.fastBadge}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Quick switch channel strip */}
-                {settings.showQuickStrip && quickStripChannels.length > 0 && (
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-bold text-blue-200/80 px-1">{t.live.quickStripTitle}</h3>
-                    <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
-                      {quickStripChannels.map((ch) => {
-                        const active = ch.id === activeChannel?.id;
-                        return (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            onClick={() => handleSelectChannel(ch)}
-                            onMouseEnter={() => handlePrefetchChannel(ch)}
-                            className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border transition-all cursor-pointer ${
-                              active
-                                ? 'bg-blue-600/40 border-blue-300/70 text-white'
-                                : 'tv-glass border-white/10 hover:border-blue-300/40 text-blue-100'
-                            }`}
-                          >
-                            <ChannelAvatar name={ch.name} logo={ch.logo} size="sm" />
-                            <div className="text-start">
-                              <p className="text-xs font-bold truncate max-w-[100px]">{ch.name}</p>
-                              <p className="text-[10px] text-blue-200/60 font-mono-nums">
-                                CH {ch.number}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+        {/* LIVE TV: Iconic 3-column Smart TV layout (Categories | Channels | Preview + Yellow Favourite) */}
+        {showImmersiveLiveLayout && (
+          <TvLiveLayout
+            channels={playlistFilteredChannels}
+            allChannels={allChannels}
+            activeChannel={activeChannel}
+            favorites={favoritesSet}
+            favoriteChannels={favoriteChannels}
+            historyChannelIds={channelHistoryIds}
+            playlists={playlists}
+            selectedPlaylistId={selectedPlaylistId}
+            onSelectPlaylist={(id) => {
+              setSelectedPlaylistId(id);
+              setSelectedCategory('هەموو');
+              setSelectedLanguage('هەموو');
+            }}
+            categories={categories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            language={language}
+            clock24h={settings.clock24h}
+            isTvMode={isTvMode}
+            onToggleTvMode={handleToggleTvMode}
+            onSelectChannel={handleSelectChannel}
+            onStepChannel={handleStepChannel}
+            onToggleFavorite={handleToggleFavorite}
+            onPrefetchChannel={handlePrefetchChannel}
+            onOpenSearch={() => setIsSearchOpen(true)}
+            onOpenManager={() => setIsManagerOpen(true)}
+            onOpenAddModal={() => setIsAddModalOpen(true)}
+            onOpenChannelListOverlay={() => setIsTvChannelListOpen(true)}
+            onNavigateHome={() => handleNavigate('home')}
+            onNavigateSettings={() => handleNavigate('settings')}
+            onRefresh={handleRefresh}
+            useProxy={useProxy}
+            autoProxyFallback={settings.autoProxyFallback}
+            fastZapMode={settings.fastZapMode}
+            onToggleProxy={() => setUseProxy((p) => !p)}
+            screenMode={screenMode}
+            onScreenModeChange={setScreenMode}
+            qualityPreset={qualityPreset}
+            onQualityPresetChange={setQualityPreset}
+            telemetry={telemetry}
+            onTelemetryChange={setTelemetry}
+            availableLevels={availableLevels}
+            onLevelsChange={setAvailableLevels}
+            selectedManualLevel={selectedManualLevel}
+            onSelectManualLevel={setSelectedManualLevel}
+            channelNumberBuffer={channelNumberBuffer}
+            isPinSessionUnlocked={isPinSessionUnlocked}
+            onRequestPinWatch={(ch) =>
+              requestPinUnlock('watch', () => undefined, ch.name)
+            }
+          />
         )}
 
         {/* MOVIES */}
@@ -2114,26 +1847,28 @@ export default function App() {
       )}
 
       {/* Minimal footer (extra bottom clearance on mobile for MobileBottomNav + Safari toolbar) */}
-      <footer className="relative z-10 mt-auto border-t border-white/10 pt-4 pb-24 lg:pb-4 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[1560px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-start text-xs text-blue-200/60">
-          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-            <span className="font-bold text-white">Qaladze_IPTV</span>
-            <span>·</span>
-            <span>{t.footer.tagline}</span>
+      {!showImmersiveLiveLayout && (
+        <footer className="relative z-10 mt-auto border-t border-white/10 pt-4 pb-24 lg:pb-4 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1560px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-start text-xs text-blue-200/60">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <span className="font-bold text-white">Qaladze_IPTV</span>
+              <span>·</span>
+              <span>{t.footer.tagline}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className="hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                {t.playlists.refresh}
+              </button>
+              <span className="hidden sm:inline">{t.footer.shortcutHint}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <RefreshCw className="w-3 h-3" />
-              {t.playlists.refresh}
-            </button>
-            <span className="hidden sm:inline">{t.footer.shortcutHint}</span>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {screenMode !== 'fullscreen' && !isTvMode && (
         <MobileBottomNav
@@ -2263,7 +1998,7 @@ export default function App() {
         channels={playlistFilteredChannels}
         activeChannelId={activeChannel?.id ?? null}
         categories={categories}
-        selectedCategory={selectedCategory}
+        selectedCategory={selectedCategory.indexOf('__') === 0 ? 'هەموو' : selectedCategory}
         onSelectCategory={setSelectedCategory}
         favorites={favoritesSet}
         favoriteCount={favoriteChannels.length}
@@ -2349,7 +2084,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[90] w-max max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-2xl tv-glass-strong border border-blue-300/35 shadow-2xl shadow-black/50 flex items-center gap-2 text-xs sm:text-sm font-semibold text-white"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[140] w-max max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-2xl tv-glass-strong border border-blue-300/35 shadow-2xl shadow-black/50 flex items-center gap-2 text-xs sm:text-sm font-semibold text-white"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span className="truncate">{toast}</span>

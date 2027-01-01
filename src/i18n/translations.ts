@@ -96,6 +96,14 @@ export interface TranslationDict {
     matchBadgeNumber: string;
     matchBadgeCategory: string;
     matchBadgeOrigin: string;
+    searchCategories: string;
+    channelHistory: string;
+    recentlyAdded: string;
+    favouriteBtn: string;
+    favouritedLabel: string;
+    liveBadgeLabel: string;
+    moreMenu: string;
+    clickAgainFullscreen: string;
   };
   // VOD (Movies & Series)
   vod: {
@@ -460,6 +468,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       matchBadgeNumber: 'ژمارە',
       matchBadgeCategory: 'پۆل',
       matchBadgeOrigin: 'زمان/وڵات',
+      searchCategories: 'گەڕان لە پۆلەکان...',
+      channelHistory: 'مێژووی کەناڵەکان',
+      recentlyAdded: 'تازە زیادکراوەکان',
+      favouriteBtn: 'دڵخواز',
+      favouritedLabel: 'لە دڵخوازەکاندا',
+      liveBadgeLabel: 'ڕاستەوخۆ',
+      moreMenu: 'بژاردەکان',
+      clickAgainFullscreen: 'کلیکی دووەم: فوول سکرین',
     },
     vod: {
       moviesTitle: 'فیلمەکان',
@@ -815,6 +831,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       matchBadgeNumber: 'الرقم',
       matchBadgeCategory: 'الفئة',
       matchBadgeOrigin: 'اللغة/البلد',
+      searchCategories: 'البحث في الفئات...',
+      channelHistory: 'سجل القنوات',
+      recentlyAdded: 'المضافة حديثاً',
+      favouriteBtn: 'المفضلة',
+      favouritedLabel: 'في المفضلة',
+      liveBadgeLabel: 'مباشر',
+      moreMenu: 'الخيارات',
+      clickAgainFullscreen: 'انقر مجدداً لملء الشاشة',
     },
     vod: {
       moviesTitle: 'الأفلام',
@@ -1170,6 +1194,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDict> = {
       matchBadgeNumber: 'No.',
       matchBadgeCategory: 'Cat',
       matchBadgeOrigin: 'Lang/Region',
+      searchCategories: 'Search in Categories',
+      channelHistory: 'CHANNEL HISTORY',
+      recentlyAdded: 'RECENTLY ADDED',
+      favouriteBtn: 'Favourite',
+      favouritedLabel: 'Favourited',
+      liveBadgeLabel: 'LIVE',
+      moreMenu: 'More',
+      clickAgainFullscreen: 'Select again for fullscreen',
     },
     vod: {
       moviesTitle: 'Movies',
