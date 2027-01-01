@@ -154,4 +154,51 @@
     }
     (window as unknown as { AbortController: unknown }).AbortController = FallbackAbortController;
   }
+
+  if (typeof window !== 'undefined' && typeof window.URLSearchParams === 'undefined') {
+    class FallbackURLSearchParams {
+      private map: Record<string, string> = {};
+      constructor(init?: string) {
+        if (!init) return;
+        var clean = init.charAt(0) === '?' ? init.slice(1) : init;
+        if (!clean) return;
+        var pairs = clean.split('&');
+        for (var i = 0; i < pairs.length; i++) {
+          var part = pairs[i];
+          if (!part) continue;
+          var eq = part.indexOf('=');
+          var key = eq >= 0 ? part.slice(0, eq) : part;
+          var val = eq >= 0 ? part.slice(eq + 1) : '';
+          try {
+            this.map[decodeURIComponent(key.replace(/\+/g, ' '))] = decodeURIComponent(
+              val.replace(/\+/g, ' ')
+            );
+          } catch {
+            this.map[key] = val;
+          }
+        }
+      }
+      get(name: string): string | null {
+        return Object.prototype.hasOwnProperty.call(this.map, name) ? this.map[name] : null;
+      }
+      has(name: string): boolean {
+        return Object.prototype.hasOwnProperty.call(this.map, name);
+      }
+    }
+    (window as unknown as { URLSearchParams: unknown }).URLSearchParams = FallbackURLSearchParams;
+  }
+
+  if (typeof window !== 'undefined') {
+    if (typeof window.performance === 'undefined') {
+      (window as unknown as { performance: { now: () => number } }).performance = {
+        now: function () {
+          return Date.now();
+        },
+      };
+    } else if (typeof window.performance.now !== 'function') {
+      window.performance.now = function () {
+        return Date.now();
+      };
+    }
+  }
 })();

@@ -6,6 +6,7 @@ import fs from 'fs';
 import {transform as lightningTransform} from 'lightningcss';
 import path from 'path';
 import postcss from 'postcss';
+import customProperties from 'postcss-custom-properties';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
@@ -228,14 +229,14 @@ export default defineConfig(() => {
       tailwindcss(),
       legacy({
         targets: [
-          'defaults',
-          'chrome >= 49',
-          'safari >= 10',
+          'ie >= 11',
+          'chrome >= 38',
+          'safari >= 9',
+          'ios >= 9',
+          'android >= 4.4',
           'samsung >= 4',
-          'ios >= 10',
-          'android >= 5',
-          'firefox >= 52',
-          'edge >= 15',
+          'firefox >= 45',
+          'edge >= 12',
         ],
         modernTargets: 'edge>=79, firefox>=67, chrome>=64, safari>=12, chromeAndroid>=64, iOS>=12',
         modernPolyfills: true,
@@ -243,7 +244,7 @@ export default defineConfig(() => {
       }),
       VitePWA({
         registerType: 'autoUpdate',
-        injectRegister: 'inline',
+        injectRegister: false,
         manifestFilename: 'manifest.json',
         includeAssets: [],
         manifest: PWA_MANIFEST,
@@ -334,24 +335,34 @@ export default defineConfig(() => {
             const processed = await postcss([
               cascadeLayers(),
               compatPostcssPlugin,
+              customProperties({preserve: true}),
             ]).process(rawCss, {from: fileName});
 
             const transformed = lightningTransform({
               filename: fileName,
               code: Buffer.from(processed.css),
               targets: {
-                chrome: 53 << 16,
-                safari: 11 << 16,
-                firefox: 60 << 16,
-                edge: 79 << 16,
-                ios_saf: 11 << 16,
-                android: 53 << 16,
+                chrome: 38 << 16,
+                safari: 9 << 16,
+                firefox: 45 << 16,
+                edge: 15 << 16,
+                ios_saf: 9 << 16,
+                android: 38 << 16,
               },
               minify: true,
             });
 
             output.source = Buffer.from(transformed.code).toString('utf8');
           }
+        },
+        transformIndexHtml: {
+          order: 'post',
+          handler(html: string) {
+            return html.replace(
+              /(<(?:script|link)\b[^>]*?\b(?:src|href)="\/assets\/[^"]+")\s+crossorigin(?:="[^"]*")?|\s+crossorigin(?:="[^"]*")?([^>]*?\b(?:src|href)="\/assets\/[^"]+")/gi,
+              '$1$2'
+            );
+          },
         },
       },
       // Appends Background Sync, Periodic Sync, and Push Notification handlers to generated dist/sw.js

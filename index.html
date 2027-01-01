@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        try {
+          if (typeof globalThis === 'undefined' && typeof window !== 'undefined') {
+            window.globalThis = window;
+          }
+        } catch (e) {}
+        window.__qaladzeBootErrors = [];
+        window.onerror = function (msg, src, line) {
+          try {
+            window.__qaladzeBootErrors.push(String(msg || 'Error') + (line ? ' (:' + line + ')' : ''));
+          } catch (e) {}
+        };
+      })();
+    </script>
     <title>Qaladze_IPTV — پەخشی ڕاستەوخۆ، فیلم و زنجیرە</title>
     <meta
       name="description"
@@ -57,11 +72,16 @@
         var timer = setTimeout(function () {
           var root = document.getElementById('root');
           if (root && !root.hasChildNodes()) {
+            var errs = window.__qaladzeBootErrors && window.__qaladzeBootErrors.length
+              ? '<p style="margin:0 0 14px;font-size:11px;color:#94a3b8;direction:ltr;word-break:break-word;">' +
+                String(window.__qaladzeBootErrors[0]).replace(/[<>&]/g, '') + '</p>'
+              : '';
             root.innerHTML =
               '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#03091E;color:#f8fafc;font-family:sans-serif;text-align:center;">' +
               '<div style="max-width:440px;background:rgba(10,24,62,0.92);border:1px solid rgba(147,197,253,0.25);border-radius:16px;padding:24px;">' +
               '<h2 style="margin:0 0 10px;font-size:20px;">Qaladze_IPTV</h2>' +
-              '<p style="margin:0 0 16px;font-size:14px;color:#cbd5e1;line-height:1.6;">کێشەیەک لە بارکردنی وێبگەڕەکەدا هەیە. تکایە پەڕەکە نوێ بکەرەوە یان دڵنیابە لە پەیوەندی ئینتەرنێت.</p>' +
+              '<p style="margin:0 0 14px;font-size:14px;color:#cbd5e1;line-height:1.6;">کێشەیەک لە بارکردنی وێبگەڕەکەدا هەیە. تکایە پەڕەکە نوێ بکەرەوە یان دڵنیابە لە پەیوەندی ئینتەرنێت.</p>' +
+              errs +
               '<button type="button" onclick="window.location.reload()" style="background:#38bdf8;color:#03091e;border:none;border-radius:10px;padding:10px 20px;font-weight:bold;cursor:pointer;">دووبارە هەوڵبدەرەوە</button>' +
               '</div></div>';
           }

@@ -107,6 +107,21 @@ if (typeof clearWatchdog === 'function') {
   clearWatchdog();
 }
 
+if (
+  import.meta.env.PROD &&
+  typeof navigator !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  typeof navigator.serviceWorker?.register === 'function'
+) {
+  window.addEventListener('load', function () {
+    try {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    } catch {
+      // ignore unsupported SW environments
+    }
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>
     <App />

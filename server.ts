@@ -272,7 +272,37 @@ async function createServer() {
     }
   });
 
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  const legacyOrTvUaRegex =
+    /VIDAA|Hisense|Vewd|Opera|Presto|Tizen|Web0S|webOS|SMART-TV|SmartTV|NetCast|HbbTV|Maple|Toshiba|Philips|Sony|BRAVIA|AFT|CrKey|Turbo|Seraphic|NetRange|Android TV|Chrome\/[1-7][0-9]\.|CriOS\/[1-7][0-9]\.|Firefox\/[1-5][0-9]\.|Version\/[0-9]\.|Version\/1[0-3]\.|AppleWebKit\/53[0-7]|MSIE|Trident|Edge\/1[0-8]/i;
+
   if (!isProd) {
+    if (fs.existsSync(distDir)) {
+      app.use('/assets', express.static(path.join(distDir, 'assets')));
+      app.use((req: Request, res: Response, next) => {
+        if (req.method !== 'GET') return next();
+        const urlPath = req.path || '/';
+        if (
+          urlPath.startsWith('/api/') ||
+          urlPath.startsWith('/src/') ||
+          urlPath.startsWith('/@') ||
+          urlPath.startsWith('/node_modules/')
+        ) {
+          return next();
+        }
+        const ua = req.get('user-agent') || '';
+        const forceLegacy = req.query.legacy === '1' || req.query.tv === '1';
+        const wantsHtml = (req.get('accept') || '').includes('text/html') || urlPath === '/';
+        if ((forceLegacy || legacyOrTvUaRegex.test(ua)) && wantsHtml && fs.existsSync(distIndex)) {
+          res.setHeader('Cache-Control', 'no-cache');
+          res.sendFile(distIndex);
+          return;
+        }
+        next();
+      });
+    }
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -280,12 +310,10 @@ async function createServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req: Request, res: Response) => {
-      const indexHtml = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
+      if (fs.existsSync(distIndex)) {
+        res.sendFile(distIndex);
       } else {
         res.status(404).send('Build not found');
       }
