@@ -1563,6 +1563,7 @@ export default function App() {
             favoriteIds={favoritesSet}
             language={language}
             isTvMode={isTvMode}
+            onToggleTvMode={handleToggleTvMode}
             onNavigate={handleNavigate}
             onSelectChannel={handleSelectChannel}
             onSelectMovie={(movie) => {

@@ -139,7 +139,7 @@ export function SmartTvHeader({
             variant="header"
           />
 
-          {onToggleTvMode && (
+          {!isHome && onToggleTvMode && (
             <button
               type="button"
               onClick={onToggleTvMode}

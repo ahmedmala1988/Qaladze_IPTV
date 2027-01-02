@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Film,
   ListVideo,
+  Monitor,
   Settings,
   Tv,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ interface HomeHubProps {
   favoriteIds: Set<string>;
   language: AppLanguage;
   isTvMode?: boolean;
+  onToggleTvMode?: () => void;
   onNavigate: (view: AppView) => void;
   onSelectChannel: (channel: Channel) => void;
   onSelectMovie: (movie: MovieItem) => void;
@@ -33,6 +35,7 @@ export function HomeHub({
   favoriteIds,
   language,
   isTvMode = false,
+  onToggleTvMode,
   onNavigate,
   onSelectChannel,
   onSelectMovie,
@@ -135,23 +138,23 @@ export function HomeHub({
           </button>
         </div>
 
-        <div className={`grid grid-cols-2 w-full ${isTvMode ? 'gap-5 sm:gap-6 max-w-[920px]' : 'gap-2.5 sm:gap-5 max-w-[540px]'}`}>
+        <div className={`grid grid-cols-3 w-full ${isTvMode ? 'gap-5 sm:gap-6 max-w-[920px]' : 'gap-2.5 sm:gap-5 max-w-[540px]'}`}>
           <button
             type="button"
             onClick={() => onNavigate('playlists')}
             className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
               isTvMode
-                ? 'h-36 sm:h-44 rounded-3xl p-5 sm:p-7 gap-2.5'
-                : 'h-24 sm:h-32 rounded-2xl p-3 sm:p-6 gap-1.5 sm:gap-2'
+                ? 'h-36 sm:h-44 rounded-3xl p-4 sm:p-6 gap-2.5'
+                : 'h-24 sm:h-32 rounded-2xl p-2.5 sm:p-4 gap-1.5 sm:gap-2'
             }`}
             style={{
               background: 'linear-gradient(145deg, #ffae2b 0%, #ff7a14 55%, #e65100 100%)',
             }}
           >
-            <ListVideo className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-11 sm:h-11'} stroke-[1.75] shrink-0`} />
+            <ListVideo className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-10 sm:h-10'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-tight truncate`}>{t.home.playlistTitle}</p>
-              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 mt-0.5`}>{t.home.playlistSub}</p>
+              <p className={`${isTvMode ? 'text-lg sm:text-xl' : 'text-[11px] sm:text-sm'} font-bold leading-tight truncate`}>{t.home.playlistTitle}</p>
+              <p className={`${isTvMode ? 'text-xs sm:text-sm block' : 'text-[10px] hidden sm:block'} text-white/85 mt-0.5 truncate`}>{t.home.playlistSub}</p>
             </div>
           </button>
 
@@ -160,17 +163,43 @@ export function HomeHub({
             onClick={() => onNavigate('settings')}
             className={`tv-tile flex flex-col items-center justify-center text-white border border-white/25 shadow-2xl cursor-pointer ${
               isTvMode
-                ? 'h-36 sm:h-44 rounded-3xl p-5 sm:p-7 gap-2.5'
-                : 'h-24 sm:h-32 rounded-2xl p-3 sm:p-6 gap-1.5 sm:gap-2'
+                ? 'h-36 sm:h-44 rounded-3xl p-4 sm:p-6 gap-2.5'
+                : 'h-24 sm:h-32 rounded-2xl p-2.5 sm:p-4 gap-1.5 sm:gap-2'
             }`}
             style={{
               background: 'linear-gradient(145deg, #1ea7f5 0%, #0d62b8 55%, #0c2e6b 100%)',
             }}
           >
-            <Settings className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-11 sm:h-11'} stroke-[1.75] shrink-0`} />
+            <Settings className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-10 sm:h-10'} stroke-[1.75] shrink-0`} />
             <div className="text-center min-w-0 w-full">
-              <p className={`${isTvMode ? 'text-xl sm:text-2xl' : 'text-xs sm:text-base'} font-bold leading-tight truncate`}>{t.home.settingsTitle}</p>
-              <p className={`${isTvMode ? 'text-sm block' : 'text-[11px] hidden sm:block'} text-white/85 mt-0.5`}>{t.home.settingsSub}</p>
+              <p className={`${isTvMode ? 'text-lg sm:text-xl' : 'text-[11px] sm:text-sm'} font-bold leading-tight truncate`}>{t.home.settingsTitle}</p>
+              <p className={`${isTvMode ? 'text-xs sm:text-sm block' : 'text-[10px] hidden sm:block'} text-white/85 mt-0.5 truncate`}>{t.home.settingsSub}</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTvMode}
+            aria-pressed={isTvMode}
+            className={`tv-tile flex flex-col items-center justify-center border shadow-2xl cursor-pointer ${
+              isTvMode
+                ? 'h-36 sm:h-44 rounded-3xl p-4 sm:p-6 gap-2.5 text-[#03091e] border-amber-200/80'
+                : 'h-24 sm:h-32 rounded-2xl p-2.5 sm:p-4 gap-1.5 sm:gap-2 text-white border-white/25'
+            }`}
+            style={{
+              background: isTvMode
+                ? 'linear-gradient(145deg, #fde047 0%, #f59e0b 55%, #d97706 100%)'
+                : 'linear-gradient(145deg, #14b8a6 0%, #0d9488 55%, #0f766e 100%)',
+            }}
+          >
+            <Monitor className={`${isTvMode ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-7 h-7 sm:w-10 sm:h-10'} stroke-[1.85] shrink-0`} />
+            <div className="text-center min-w-0 w-full">
+              <p className={`${isTvMode ? 'text-lg sm:text-xl' : 'text-[11px] sm:text-sm'} font-bold leading-tight truncate`}>
+                {isTvMode ? t.settings.tvModeOn : t.settings.tvModeOff}
+              </p>
+              <p className={`${isTvMode ? 'text-xs sm:text-sm block text-[#03091e]/80' : 'text-[10px] hidden sm:block text-white/85'} mt-0.5 truncate`}>
+                TV Mode
+              </p>
             </div>
           </button>
         </div>
