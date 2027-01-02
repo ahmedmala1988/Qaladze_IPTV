@@ -51,7 +51,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|screenshots/|sw\\.js$|workbox-.*\\.js$|manifest\\.json$|.*\\.(?:png|jpg|jpeg|svg|ico|webp|js|css|json|woff|woff2|map|txt|xml)$).*)",
+      "source": "/((?!api/|assets/|screenshots/|sw\\.js$|workbox-.*\\.js$|manifest\\.json$|offline\\.html$|.*\\.(?:png|jpg|jpeg|svg|ico|webp|js|css|json|woff|woff2|map|txt|xml)$).*)",
       "destination": "/index.html"
     }
   ]

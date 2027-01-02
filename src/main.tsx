@@ -140,8 +140,14 @@ if (typeof clearWatchdog === 'function') {
       }
     };
 
-    navigator.serviceWorker
-      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    const existingRegPromise = (
+      window as Window & { __qaladzeSwReg?: Promise<ServiceWorkerRegistration> }
+    ).__qaladzeSwReg;
+    const regPromise =
+      existingRegPromise ||
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+
+    regPromise
       .then(function (reg) {
         activateWaiting(reg);
         if (typeof reg.update === 'function') {

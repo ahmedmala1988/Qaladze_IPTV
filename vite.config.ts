@@ -135,7 +135,13 @@ const PWA_MANIFEST = {
 };
 
 const SW_CAPABILITIES_SNIPPET = `
-/* Qaladze_IPTV Service Worker Background Sync, Periodic Sync & Push Handlers */
+/* Qaladze_IPTV Service Worker Message, Background Sync, Periodic Sync & Push Handlers */
+self.addEventListener('message', function (event) {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('sync', function (event) {
   if (event && event.tag === 'qaladze-playlist-sync') {
     event.waitUntil(
@@ -250,6 +256,7 @@ export default defineConfig(() => {
         includeManifestIcons: false,
         manifest: PWA_MANIFEST,
         workbox: {
+          inlineWorkboxRuntime: true,
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
@@ -257,7 +264,13 @@ export default defineConfig(() => {
           globIgnores: ['assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/sw\.js$/, /^\/workbox-/, /^\/manifest\.json$/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/sw\.js$/,
+            /^\/workbox-/,
+            /^\/manifest\.json$/,
+            /^\/offline\.html$/,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -281,6 +294,21 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: ({request, url}) =>
+                request.destination === 'image' && !url.pathname.startsWith('/api/'),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'qaladze-images-cache',
+                expiration: {
+                  maxEntries: 150,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

@@ -108,9 +108,9 @@
             'serviceWorker' in navigator &&
             typeof navigator.serviceWorker.register === 'function'
           ) {
-            navigator.serviceWorker
-              .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-              .catch(function () {});
+            window.__qaladzeSwReg = navigator.serviceWorker
+              .register('/sw.js', { scope: '/', updateViaCache: 'none' });
+            window.__qaladzeSwReg.catch(function () {});
           }
         } catch (e) {}
       })();
