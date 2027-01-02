@@ -42,6 +42,7 @@
     <meta name="apple-mobile-web-app-title" content="Qaladze_IPTV" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
 
     <!-- Preconnect & DNS-prefetch for ultra-fast Kurdish & global HLS startup -->
     <link rel="dns-prefetch" href="https://hlspackager.akamaized.net" />
@@ -92,6 +93,26 @@
         window.__qaladzeClearBootWatchdog = function () {
           clearTimeout(timer);
         };
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          var proto = window.location.protocol;
+          var host = window.location.hostname;
+          var isSecure =
+            proto === 'https:' || host === 'localhost' || host === '127.0.0.1';
+          if (
+            isSecure &&
+            typeof navigator !== 'undefined' &&
+            'serviceWorker' in navigator &&
+            typeof navigator.serviceWorker.register === 'function'
+          ) {
+            navigator.serviceWorker
+              .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+              .catch(function () {});
+          }
+        } catch (e) {}
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

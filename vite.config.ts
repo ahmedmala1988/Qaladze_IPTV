@@ -247,6 +247,7 @@ export default defineConfig(() => {
         injectRegister: false,
         manifestFilename: 'manifest.json',
         includeAssets: [],
+        includeManifestIcons: false,
         manifest: PWA_MANIFEST,
         workbox: {
           skipWaiting: true,
@@ -256,7 +257,7 @@ export default defineConfig(() => {
           globIgnores: ['assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/sw\.js$/, /^\/workbox-/, /^\/manifest\.json$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -361,10 +362,18 @@ export default defineConfig(() => {
         transformIndexHtml: {
           order: 'post',
           handler(html: string) {
-            return html.replace(
+            let out = html.replace(
               /(<(?:script|link)\b[^>]*?\b(?:src|href)="\/assets\/[^"]+")\s+crossorigin(?:="[^"]*")?|\s+crossorigin(?:="[^"]*")?([^>]*?\b(?:src|href)="\/assets\/[^"]+")/gi,
               '$1$2'
             );
+            // Avoid duplicate <link rel="manifest" ...> tags if both index.html and VitePWA emit one
+            let seenManifest = false;
+            out = out.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>\s*/gi, (match) => {
+              if (seenManifest) return '';
+              seenManifest = true;
+              return match;
+            });
+            return out;
           },
         },
       },

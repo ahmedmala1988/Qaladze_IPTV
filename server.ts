@@ -277,6 +277,49 @@ async function createServer() {
   const legacyOrTvUaRegex =
     /VIDAA|Hisense|Vewd|Opera|Presto|Tizen|Web0S|webOS|SMART-TV|SmartTV|NetCast|HbbTV|Maple|Toshiba|Philips|Sony|BRAVIA|AFT|CrKey|Turbo|Seraphic|NetRange|Android TV|Chrome\/[1-7][0-9]\.|CriOS\/[1-7][0-9]\.|Firefox\/[1-5][0-9]\.|Version\/[0-9]\.|Version\/1[0-3]\.|AppleWebKit\/53[0-7]|MSIE|Trident|Edge\/1[0-8]/i;
 
+  const servePwaStatic = (req: Request, res: Response, next: () => void) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const urlPath = req.path || '';
+    if (urlPath === '/sw.js') {
+      const filePath = path.join(distDir, 'sw.js');
+      if (fs.existsSync(filePath)) {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        res.setHeader('Service-Worker-Allowed', '/');
+        res.sendFile(filePath);
+        return;
+      }
+    }
+    if (/^\/workbox-[^/]+\.js$/.test(urlPath)) {
+      const fileName = path.basename(urlPath);
+      const filePath = path.join(distDir, fileName);
+      if (fs.existsSync(filePath)) {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        res.sendFile(filePath);
+        return;
+      }
+    }
+    if (urlPath === '/manifest.json') {
+      const filePath = path.join(distDir, 'manifest.json');
+      if (fs.existsSync(filePath)) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.sendFile(filePath);
+        return;
+      }
+    }
+    next();
+  };
+
+  if (fs.existsSync(distDir)) {
+    app.use(servePwaStatic);
+  }
+
   if (!isProd) {
     if (fs.existsSync(distDir)) {
       app.use('/assets', express.static(path.join(distDir, 'assets')));
@@ -313,6 +356,7 @@ async function createServer() {
     app.use(express.static(distDir));
     app.get('*', (_req: Request, res: Response) => {
       if (fs.existsSync(distIndex)) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.sendFile(distIndex);
       } else {
         res.status(404).send('Build not found');

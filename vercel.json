@@ -19,6 +19,7 @@
     {
       "source": "/sw.js",
       "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
         { "key": "Pragma", "value": "no-cache" },
         { "key": "Expires", "value": "0" },
@@ -28,6 +29,7 @@
     {
       "source": "/workbox-(.*).js",
       "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
         { "key": "Pragma", "value": "no-cache" },
         { "key": "Expires", "value": "0" }
@@ -49,7 +51,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/|screenshots/|sw\\.js$|workbox-.*\\.js$|manifest\\.json$|.*\\.(?:png|jpg|jpeg|svg|ico|webp|js|css|json|woff|woff2|map|txt|xml)$).*)",
       "destination": "/index.html"
     }
   ]
